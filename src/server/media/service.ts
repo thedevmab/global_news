@@ -17,36 +17,89 @@ const VARIANTS = [
 async function transformImageToWebp(
   buffer: Buffer,
   options?: { width?: number; quality?: number },
-) {
+): Promise<{ data: Buffer; info: { width: number; height: number } }> {
   const quality = options?.quality ?? 82;
   const width = options?.width;
 
+  // 1. Primary: Rotate according to EXIF + convert to sRGB + WebP
   try {
     let p = sharp(buffer, { failOn: "none" }).rotate();
     if (width) {
       p = p.resize({ width, withoutEnlargement: true });
     }
-    return await p
+    const res = await p
       .toColorspace("srgb")
       .webp({ quality })
       .toBuffer({ resolveWithObject: true });
-  } catch {
-    try {
-      let p = sharp(buffer, { failOn: "none" });
-      if (width) {
-        p = p.resize({ width, withoutEnlargement: true });
-      }
-      return await p
-        .toColorspace("srgb")
-        .webp({ quality })
-        .toBuffer({ resolveWithObject: true });
-    } catch {
-      let p = sharp(buffer, { failOn: "none" });
-      if (width) {
-        p = p.resize({ width, withoutEnlargement: true });
-      }
-      return await p.webp({ quality }).toBuffer({ resolveWithObject: true });
+    return {
+      data: res.data,
+      info: { width: res.info.width, height: res.info.height },
+    };
+  } catch {}
+
+  // 2. Fallback: Without rotate (EXIF orientation tag can trigger colorspace mismatches)
+  try {
+    let p = sharp(buffer, { failOn: "none" });
+    if (width) {
+      p = p.resize({ width, withoutEnlargement: true });
     }
+    const res = await p
+      .toColorspace("srgb")
+      .webp({ quality })
+      .toBuffer({ resolveWithObject: true });
+    return {
+      data: res.data,
+      info: { width: res.info.width, height: res.info.height },
+    };
+  } catch {}
+
+  // 3. Fallback: WebP direct encoding without explicit colorspace instruction
+  try {
+    let p = sharp(buffer, { failOn: "none" });
+    if (width) {
+      p = p.resize({ width, withoutEnlargement: true });
+    }
+    const res = await p.webp({ quality }).toBuffer({ resolveWithObject: true });
+    return {
+      data: res.data,
+      info: { width: res.info.width, height: res.info.height },
+    };
+  } catch {}
+
+  // 4. Fallback: Convert to JPEG buffer first (normalizes raster buffers), then WebP
+  try {
+    let p = sharp(buffer, { failOn: "none" });
+    if (width) {
+      p = p.resize({ width, withoutEnlargement: true });
+    }
+    const jpegBuf = await p.jpeg({ quality: 90 }).toBuffer();
+    const res = await sharp(jpegBuf)
+      .webp({ quality })
+      .toBuffer({ resolveWithObject: true });
+    return {
+      data: res.data,
+      info: { width: res.info.width, height: res.info.height },
+    };
+  } catch {}
+
+  // 5. Ultimate fallback: Read dimensions and return original buffer
+  try {
+    const meta = await sharp(buffer, { failOn: "none" }).metadata();
+    return {
+      data: buffer,
+      info: {
+        width: meta.width || 800,
+        height: meta.height || 600,
+      },
+    };
+  } catch {
+    return {
+      data: buffer,
+      info: {
+        width: 800,
+        height: 600,
+      },
+    };
   }
 }
 
@@ -90,25 +143,29 @@ export async function uploadImage(
   });
 
   for (const v of VARIANTS) {
-    const out = await transformImageToWebp(file.buffer, {
-      width: v.width,
-      quality: 80,
-    });
-    const stored = await storage.put({
-      buffer: out.data,
-      extension: "webp",
-      contentType: "image/webp",
-    });
-    await prisma.mediaVariant.create({
-      data: {
-        mediaId: media.id,
-        label: v.label,
-        width: out.info.width || v.width,
-        height: out.info.height || 0,
-        storageKey: stored.storageKey,
-        sizeBytes: out.data.byteLength,
-      },
-    });
+    try {
+      const out = await transformImageToWebp(file.buffer, {
+        width: v.width,
+        quality: 80,
+      });
+      const stored = await storage.put({
+        buffer: out.data,
+        extension: "webp",
+        contentType: "image/webp",
+      });
+      await prisma.mediaVariant.create({
+        data: {
+          mediaId: media.id,
+          label: v.label,
+          width: out.info.width || v.width,
+          height: out.info.height || 0,
+          storageKey: stored.storageKey,
+          sizeBytes: out.data.byteLength,
+        },
+      });
+    } catch (variantErr) {
+      console.warn(`[media] Failed to create variant ${v.label}:`, variantErr);
+    }
   }
 
   await prisma.auditLog.create({

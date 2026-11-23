@@ -15,13 +15,31 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 
-const PRIMARY_SLOTS: AdSlotKey[] = ["HEADER", "MIDDLE", "FOOTER"];
+const PRIMARY_SLOTS: AdSlotKey[] = ["HEADER", "MIDDLE", "SIDEBAR", "FOOTER"];
 
 const SLOT_LABELS: Record<string, string> = {
   HEADER: "Below header",
   MIDDLE: "Middle of page",
+  SIDEBAR: "Article sidebar",
   FOOTER: "Above footer",
 };
+
+function getAdStatus(ad: AdRow): {
+  label: string;
+  variant: "success" | "muted" | "warning" | "outline";
+} {
+  if (!ad.isActive) {
+    return { label: "Off", variant: "muted" };
+  }
+  const now = new Date();
+  if (ad.endsAt && new Date(ad.endsAt) <= now) {
+    return { label: "Expired", variant: "warning" };
+  }
+  if (ad.startsAt && new Date(ad.startsAt) > now) {
+    return { label: "Scheduled", variant: "outline" };
+  }
+  return { label: "Active", variant: "success" };
+}
 
 export type AdSlotRow = {
   id: string;
@@ -177,7 +195,7 @@ export function AdsManager({ slots }: { slots: AdSlotRow[] }) {
     <div className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground">
-          Upload image ads for below header, middle of page, and above footer.
+          Upload image ads for below header, middle of page, article sidebar, and above footer.
         </p>
         <Button type="button" onClick={() => openCreate()} disabled={pending}>
           New advertisement
@@ -264,7 +282,7 @@ export function AdsManager({ slots }: { slots: AdSlotRow[] }) {
                 }
               />
             </div>
-            <div className="space-y-2">
+            <div className="space-y-1">
               <Label htmlFor="ad-start">Starts at (optional)</Label>
               <Input
                 id="ad-start"
@@ -274,8 +292,11 @@ export function AdsManager({ slots }: { slots: AdSlotRow[] }) {
                   setEditing({ ...editing, startsAt: e.target.value })
                 }
               />
+              <p className="text-xs text-muted-foreground">
+                Leave blank to start immediately.
+              </p>
             </div>
-            <div className="space-y-2">
+            <div className="space-y-1">
               <Label htmlFor="ad-end">Ends at (optional)</Label>
               <Input
                 id="ad-end"
@@ -285,6 +306,15 @@ export function AdsManager({ slots }: { slots: AdSlotRow[] }) {
                   setEditing({ ...editing, endsAt: e.target.value })
                 }
               />
+              {editing.endsAt && new Date(editing.endsAt) <= new Date() ? (
+                <p className="text-xs font-medium text-amber-600 dark:text-amber-400">
+                  ⚠️ This end time is in the past. Clear it or choose a future time so the ad can display.
+                </p>
+              ) : (
+                <p className="text-xs text-muted-foreground">
+                  Leave blank to run indefinitely without expiring.
+                </p>
+              )}
             </div>
             <label className="flex items-center gap-2 text-sm md:col-span-2">
               <input
@@ -371,9 +401,14 @@ export function AdsManager({ slots }: { slots: AdSlotRow[] }) {
                         {ad.destinationUrl || "—"}
                       </td>
                       <td data-label="Status">
-                        <Badge variant={ad.isActive ? "success" : "muted"}>
-                          {ad.isActive ? "Active" : "Off"}
-                        </Badge>
+                        {(() => {
+                          const status = getAdStatus(ad);
+                          return (
+                            <Badge variant={status.variant}>
+                              {status.label}
+                            </Badge>
+                          );
+                        })()}
                       </td>
                       <td data-label="Actions" className="admin-table-actions">
                         <div className="flex flex-wrap gap-1.5">

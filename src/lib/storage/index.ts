@@ -151,10 +151,12 @@ class DatabaseStorage implements StorageDriver {
     if (!row) {
       // Fallback to local storage if present on disk
       try {
-        const root = path.resolve(process.env.UPLOAD_DIR || "./uploads");
+        const root = path.resolve(
+          /*turbopackIgnore: true*/ process.env.UPLOAD_DIR || "./uploads",
+        );
         const filePath = path.resolve(root, storageKey);
         if (filePath.startsWith(root)) {
-          const buffer = await readFile(filePath);
+          const buffer = await readFile(/*turbopackIgnore: true*/ filePath);
           return { buffer, contentType: mimeFromKey(storageKey) };
         }
       } catch {

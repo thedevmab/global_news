@@ -19,7 +19,7 @@ export default async function AdminAdvertisementsPage() {
       <div>
         <h1 className="font-serif text-2xl font-semibold">Advertisements</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Manage image ads for below header, middle of page, and above footer.
+          Manage image ads for below header, middle of page, article sidebar, and above footer.
         </p>
       </div>
       <AdsManager

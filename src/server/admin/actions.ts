@@ -349,6 +349,8 @@ export async function adCreateAction(input: unknown): Promise<ActionResult> {
     const user = await requireUser();
     await createAdvertisement(user, input);
     revalidateMany("/admin/advertisements", "/", "/am");
+    revalidatePath("/", "layout");
+    revalidatePath("/am", "layout");
     return ok(undefined);
   } catch (err) {
     return toActionError(err);
@@ -363,6 +365,8 @@ export async function adUpdateAction(
     const user = await requireUser();
     await updateAdvertisement(user, id, input);
     revalidateMany("/admin/advertisements", "/", "/am");
+    revalidatePath("/", "layout");
+    revalidatePath("/am", "layout");
     return ok(undefined);
   } catch (err) {
     return toActionError(err);
@@ -374,6 +378,8 @@ export async function adDeleteAction(id: string): Promise<ActionResult> {
     const user = await requireUser();
     await deleteAdvertisement(user, id);
     revalidateMany("/admin/advertisements", "/", "/am");
+    revalidatePath("/", "layout");
+    revalidatePath("/am", "layout");
     return ok(undefined);
   } catch (err) {
     return toActionError(err);

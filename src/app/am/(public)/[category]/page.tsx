@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { CategoryPage } from "@/components/public/CategoryPage";
-import { prisma } from "@/lib/db";
+import { getCategoryForRequest } from "@/server/articles/public";
 
 type Props = {
   params: Promise<{ category: string }>;
@@ -9,10 +9,9 @@ type Props = {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { category: slug } = await params;
-  const category = await prisma.category.findFirst({
-    where: { slug, isActive: true },
-  });
-  if (!category) return { title: "ምድብ" };
+  const data = await getCategoryForRequest(slug, "am", 1);
+  if (!data?.category) return { title: "ምድብ" };
+  const category = data.category;
   return {
     title: category.nameAm || category.nameEn,
     description: category.description || undefined,

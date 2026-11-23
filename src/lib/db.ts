@@ -16,9 +16,9 @@ export const prisma =
         : ["error"],
   });
 
-if (process.env.NODE_ENV !== "production") {
-  globalForPrisma.prisma = prisma;
-}
+// Always store singleton on globalThis to prevent connection pool exhaustion
+// in Next.js server actions, route handlers, and re-evaluations.
+globalForPrisma.prisma = prisma;
 
 export type TxClient = Omit<
   PrismaClient,

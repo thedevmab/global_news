@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { CategoryPage } from "@/components/public/CategoryPage";
-import { listByCategory } from "@/server/articles/public";
+import { getCategoryForRequest } from "@/server/articles/public";
 
 export async function generateMetadata({
   params,
@@ -8,7 +8,7 @@ export async function generateMetadata({
   params: Promise<{ category: string }>;
 }): Promise<Metadata> {
   const { category: slug } = await params;
-  const data = await listByCategory(slug, { page: 1 });
+  const data = await getCategoryForRequest(slug, "en", 1);
   if (!data) return { title: "Category" };
   return {
     title: data.category.nameEn,

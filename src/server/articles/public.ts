@@ -351,6 +351,12 @@ export async function listByCategory(
   return listByCategoryUncached(categorySlug, opts);
 }
 
+/** Dedupes generateMetadata + CategoryPage within one request lifecycle */
+export const getCategoryForRequest = cache(
+  (categorySlug: string, language: Lang = "en", page: number = 1) =>
+    listByCategory(categorySlug, { page, pageSize: 12, language }),
+);
+
 async function listByTagUncached(tagSlug: string, opts: ListOpts) {
   const page = Math.max(1, opts.page ?? 1);
   const pageSize = Math.min(48, Math.max(1, opts.pageSize ?? 12));

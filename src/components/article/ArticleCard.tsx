@@ -33,12 +33,14 @@ export function ArticleCard({
   variant = "default",
   thumb = "square",
   className,
+  priority = false,
 }: {
   article: ArticleCardData;
   locale: Locale;
   variant?: "default" | "lead" | "compact" | "horizontal";
   thumb?: "square" | "wide";
   className?: string;
+  priority?: boolean;
 }) {
   const dict = getDictionary(locale);
   const href = articlePath(article);
@@ -62,7 +64,7 @@ export function ArticleCard({
               fill
               className="object-cover transition-transform duration-500 group-hover:scale-[1.02]"
               sizes="(max-width: 1024px) 100vw, 62vw"
-              priority
+              priority={priority !== false}
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/10" />
             <div className="absolute inset-x-0 bottom-0 p-5 text-white md:p-7">
@@ -191,6 +193,7 @@ export function ArticleCard({
           fill
           className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
           sizes="(max-width: 768px) 100vw, 33vw"
+          priority={priority}
         />
       </Link>
       <Link

@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  serverExternalPackages: ["sharp"],
   // News content is request-time/DB-backed; Cache Components prerender
   // conflicts with Date/DB usage across public layouts. Use path/tag
   // revalidation (revalidatePath / revalidateTag) instead.
@@ -12,7 +13,9 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  compress: true,
   images: {
+    formats: ["image/avif", "image/webp"],
     remotePatterns: [
       {
         protocol: "https",
@@ -68,6 +71,28 @@ const nextConfig: NextConfig = {
   },
   async rewrites() {
     return [{ source: "/media/:path*", destination: "/api/media/:path*" }];
+  },
+  async headers() {
+    return [
+      {
+        source: "/brand/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
+          },
+        ],
+      },
+      {
+        source: "/images/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
+          },
+        ],
+      },
+    ];
   },
   experimental: {
     serverActions: {

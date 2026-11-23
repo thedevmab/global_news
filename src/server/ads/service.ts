@@ -20,6 +20,11 @@ const PRIMARY_SLOT_META: { key: AdSlotKey; name: string; description: string }[]
       description: "Banner shown in the middle of home and article pages",
     },
     {
+      key: "SIDEBAR",
+      name: "Article sidebar",
+      description: "Banner shown in the article page sidebar",
+    },
+    {
       key: "FOOTER",
       name: "Above footer",
       description: "Banner shown above the site footer",

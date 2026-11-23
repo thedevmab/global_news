@@ -272,46 +272,65 @@ export async function SearchPage({
                 ? format(item.publishedAt, "MMM d, yyyy")
                 : null;
               return (
-                <li key={`${item.type}-${item.id}`} className="border-b border-border pb-5">
-                  <div className="mb-2 flex flex-wrap items-center gap-2">
-                    <Badge variant="outline">{typeLabel(dict, item.type)}</Badge>
-                    {cat ? (
-                      <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                        {cat}
-                      </span>
+                <li
+                  key={`${item.type}-${item.id}`}
+                  className="flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-start"
+                >
+                  {item.imageUrl ? (
+                    <Link
+                      href={item.href}
+                      className="relative block h-36 w-full shrink-0 overflow-hidden rounded-lg bg-muted sm:h-28 sm:w-40"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={item.imageUrl}
+                        alt=""
+                        className="h-full w-full object-cover transition-transform duration-200 hover:scale-105"
+                        loading="lazy"
+                      />
+                    </Link>
+                  ) : null}
+                  <div className="min-w-0 flex-1">
+                    <div className="mb-2 flex flex-wrap items-center gap-2">
+                      <Badge variant="outline">{typeLabel(dict, item.type)}</Badge>
+                      {cat ? (
+                        <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                          {cat}
+                        </span>
+                      ) : null}
+                      {when ? (
+                        <time
+                          dateTime={item.publishedAt!.toISOString()}
+                          className="text-xs text-muted-foreground"
+                        >
+                          {when}
+                        </time>
+                      ) : null}
+                    </div>
+                    <Link
+                      href={item.href}
+                      className="font-serif text-xl font-semibold hover:text-gvn-red"
+                    >
+                      <span
+                        dangerouslySetInnerHTML={{
+                          __html: sanitizeSearchHighlight(item.titleHl),
+                        }}
+                      />
+                    </Link>
+                    {item.authorName ? (
+                      <p className="mt-1 text-sm text-muted-foreground">
+                        {dict.article.by} {item.authorName}
+                      </p>
                     ) : null}
-                    {when ? (
-                      <time
-                        dateTime={item.publishedAt!.toISOString()}
-                        className="text-xs text-muted-foreground"
-                      >
-                        {when}
-                      </time>
+                    {item.snippet ? (
+                      <p
+                        className="mt-2 text-sm leading-relaxed text-foreground/90"
+                        dangerouslySetInnerHTML={{
+                          __html: sanitizeSearchHighlight(item.snippet),
+                        }}
+                      />
                     ) : null}
                   </div>
-                  <Link
-                    href={item.href}
-                    className="font-serif text-xl font-semibold hover:text-gvn-red"
-                  >
-                    <span
-                      dangerouslySetInnerHTML={{
-                        __html: sanitizeSearchHighlight(item.titleHl),
-                      }}
-                    />
-                  </Link>
-                  {item.authorName ? (
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      {dict.article.by} {item.authorName}
-                    </p>
-                  ) : null}
-                  {item.snippet ? (
-                    <p
-                      className="mt-2 text-sm leading-relaxed text-foreground/90"
-                      dangerouslySetInnerHTML={{
-                        __html: sanitizeSearchHighlight(item.snippet),
-                      }}
-                    />
-                  ) : null}
                 </li>
               );
             })}

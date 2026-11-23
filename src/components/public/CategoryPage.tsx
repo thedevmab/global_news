@@ -190,13 +190,14 @@ export async function CategoryPage({
         ) : (
           <>
             <div className="divide-y divide-border">
-              {result.items.map((article) => (
+              {result.items.map((article, index) => (
                 <div key={article.id} className="py-4 first:pt-0">
                   <ArticleCard
                     article={article}
                     locale={locale}
                     variant="horizontal"
                     thumb="wide"
+                    priority={index === 0}
                   />
                 </div>
               ))}
