@@ -14,6 +14,42 @@ const VARIANTS = [
   { label: "large", width: 1600 },
 ] as const;
 
+async function transformImageToWebp(
+  buffer: Buffer,
+  options?: { width?: number; quality?: number },
+) {
+  const quality = options?.quality ?? 82;
+  const width = options?.width;
+
+  try {
+    let p = sharp(buffer, { failOn: "none" }).rotate();
+    if (width) {
+      p = p.resize({ width, withoutEnlargement: true });
+    }
+    return await p
+      .toColorspace("srgb")
+      .webp({ quality })
+      .toBuffer({ resolveWithObject: true });
+  } catch {
+    try {
+      let p = sharp(buffer, { failOn: "none" });
+      if (width) {
+        p = p.resize({ width, withoutEnlargement: true });
+      }
+      return await p
+        .toColorspace("srgb")
+        .webp({ quality })
+        .toBuffer({ resolveWithObject: true });
+    } catch {
+      let p = sharp(buffer, { failOn: "none" });
+      if (width) {
+        p = p.resize({ width, withoutEnlargement: true });
+      }
+      return await p.webp({ quality }).toBuffer({ resolveWithObject: true });
+    }
+  }
+}
+
 export async function uploadImage(
   user: AuthUser,
   file: { buffer: Buffer; originalName: string },
@@ -29,10 +65,7 @@ export async function uploadImage(
   }
 
   const storage = getStorage();
-  const processed = await sharp(file.buffer)
-    .rotate()
-    .webp({ quality: 82 })
-    .toBuffer({ resolveWithObject: true });
+  const processed = await transformImageToWebp(file.buffer, { quality: 82 });
 
   const original = await storage.put({
     buffer: processed.data,
@@ -57,11 +90,10 @@ export async function uploadImage(
   });
 
   for (const v of VARIANTS) {
-    const out = await sharp(file.buffer)
-      .rotate()
-      .resize({ width: v.width, withoutEnlargement: true })
-      .webp({ quality: 80 })
-      .toBuffer({ resolveWithObject: true });
+    const out = await transformImageToWebp(file.buffer, {
+      width: v.width,
+      quality: 80,
+    });
     const stored = await storage.put({
       buffer: out.data,
       extension: "webp",
