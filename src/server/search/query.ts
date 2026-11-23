@@ -276,39 +276,44 @@ export async function searchPublished(
     unionSql = Prisma.sql`${unionSql} UNION ALL ${parts[i]!}`;
   }
 
-  const items = await prisma.$queryRaw<RawHit[]>`
-    SELECT * FROM (${unionSql}) AS hits
-    ORDER BY ${orderClause(sort)}
-    LIMIT ${pageSize} OFFSET ${offset}
-  `;
+  try {
+    const items = await prisma.$queryRaw<RawHit[]>`
+      SELECT * FROM (${unionSql}) AS hits
+      ORDER BY ${orderClause(sort)}
+      LIMIT ${pageSize} OFFSET ${offset}
+    `;
 
-  const countRows = await prisma.$queryRaw<Array<{ count: bigint }>>`
-    SELECT COUNT(*)::bigint AS count FROM (${unionSql}) AS hits
-  `;
+    const countRows = await prisma.$queryRaw<Array<{ count: bigint }>>`
+      SELECT COUNT(*)::bigint AS count FROM (${unionSql}) AS hits
+    `;
 
-  const total = Number(countRows[0]?.count ?? 0);
+    const total = Number(countRows[0]?.count ?? 0);
 
-  return {
-    items: items.map((row) => ({
-      id: row.id,
-      type: row.content_type,
-      language: row.language,
-      title: row.title,
-      titleHl: row.title_hl || row.title,
-      snippet: row.snippet || "",
-      slug: row.slug,
-      href: toHref(row),
-      categorySlug: row.category_slug,
-      categoryNameEn: row.category_name_en,
-      categoryNameAm: row.category_name_am,
-      authorName: row.author_name,
-      publishedAt: row.published_at,
-      rank: Number(row.rank ?? 0),
-    })),
-    total,
-    page,
-    pageSize,
-    totalPages: Math.max(1, Math.ceil(total / pageSize)),
-  };
+    return {
+      items: items.map((row) => ({
+        id: row.id,
+        type: row.content_type,
+        language: row.language,
+        title: row.title,
+        titleHl: row.title_hl || row.title,
+        snippet: row.snippet || "",
+        slug: row.slug,
+        href: toHref(row),
+        categorySlug: row.category_slug,
+        categoryNameEn: row.category_name_en,
+        categoryNameAm: row.category_name_am,
+        authorName: row.author_name,
+        publishedAt: row.published_at,
+        rank: Number(row.rank ?? 0),
+      })),
+      total,
+      page,
+      pageSize,
+      totalPages: Math.max(1, Math.ceil(total / pageSize)),
+    };
+  } catch (error) {
+    console.error("searchPublished query error:", error);
+    return { items: [], total: 0, page, pageSize, totalPages: 1 };
+  }
 }
 
