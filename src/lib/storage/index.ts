@@ -92,8 +92,26 @@ class LocalStorage implements StorageDriver {
   }
 
   async read(storageKey: string) {
-    const buffer = await readFile(this.getAbsolutePath(storageKey));
-    return { buffer, contentType: mimeFromKey(storageKey) };
+    try {
+      const buffer = await readFile(this.getAbsolutePath(storageKey));
+      return { buffer, contentType: mimeFromKey(storageKey) };
+    } catch {
+      // Fallback to database storage if file is stored in MediaObject
+      try {
+        const row = await prisma.mediaObject.findUnique({
+          where: { storageKey },
+        });
+        if (row) {
+          return {
+            buffer: Buffer.from(row.data),
+            contentType: row.contentType || mimeFromKey(storageKey),
+          };
+        }
+      } catch {
+        // DB error or table unreachable
+      }
+      throw new Error("Not found");
+    }
   }
 }
 
@@ -131,6 +149,17 @@ class DatabaseStorage implements StorageDriver {
       where: { storageKey },
     });
     if (!row) {
+      // Fallback to local storage if present on disk
+      try {
+        const root = path.resolve(process.env.UPLOAD_DIR || "./uploads");
+        const filePath = path.resolve(root, storageKey);
+        if (filePath.startsWith(root)) {
+          const buffer = await readFile(filePath);
+          return { buffer, contentType: mimeFromKey(storageKey) };
+        }
+      } catch {
+        // Fallback failed
+      }
       throw new Error("Not found");
     }
     return {
