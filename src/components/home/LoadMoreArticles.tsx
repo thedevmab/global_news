@@ -26,6 +26,7 @@ export function LoadMoreArticles({
   initialHasMore,
   pageSize = 12,
   variant = "default",
+  allLanguages = false,
 }: {
   locale: Locale;
   dict: Dictionary;
@@ -33,7 +34,8 @@ export function LoadMoreArticles({
   excludeIds: string[];
   initialHasMore: boolean;
   pageSize?: number;
-  variant?: "default" | "horizontal";
+  variant?: "default" | "horizontal" | "grid2";
+  allLanguages?: boolean;
 }) {
   const [page, setPage] = useState(initialPage);
   const [items, setItems] = useState<ArticleCardData[]>([]);
@@ -47,8 +49,8 @@ export function LoadMoreArticles({
       const params = new URLSearchParams({
         page: String(next),
         pageSize: String(pageSize),
-        language: locale,
       });
+      if (!allLanguages) params.set("language", locale);
       for (const id of excludeIds) params.append("exclude", id);
       const res = await fetch(`/api/articles/latest?${params.toString()}`);
       if (!res.ok) return;
@@ -67,9 +69,22 @@ export function LoadMoreArticles({
   if (!hasMore && items.length === 0) return null;
 
   return (
-    <div id="load-more" className="mt-4 space-y-4">
+    <div id="load-more" className="mt-6 space-y-6">
       {items.length > 0 ? (
-        variant === "horizontal" ? (
+        variant === "grid2" ? (
+          <div className="grid grid-cols-1 gap-4 border-t border-border pt-6 sm:gap-y-6 md:grid-cols-2 md:gap-x-8">
+            {items.map((article) => (
+              <ArticleCard
+                key={article.id}
+                article={article}
+                locale={locale}
+                variant="horizontal"
+                thumb="wide"
+                showSummary
+              />
+            ))}
+          </div>
+        ) : variant === "horizontal" ? (
           <div className="space-y-4">
             {items.map((article) => (
               <ArticleCard
@@ -96,7 +111,7 @@ export function LoadMoreArticles({
             variant="outline"
             onClick={loadMore}
             disabled={loading}
-            className="hover:border-gvn-red hover:text-gvn-red"
+            className="h-10 rounded-sm border-border px-6 text-xs font-semibold tracking-wide hover:border-gvn-deep-navy hover:bg-muted dark:hover:border-white"
           >
             {loading ? "…" : dict.home.loadMore}
           </Button>

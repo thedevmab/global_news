@@ -1,15 +1,33 @@
-﻿import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
+import { getCurrentUser } from "@/lib/auth";
+import { requirePermission } from "@/lib/rbac";
+import { listAuthors } from "@/server/authors/service";
+import { AuthorsManager } from "@/components/admin/AuthorsManager";
 
-export default async function AdminPage() {
-  const session = await auth();
-  if (!session?.user) redirect("/login");
+export const metadata = { title: "Authors" };
+
+export default async function AdminAuthorsPage() {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login?callbackUrl=/admin/authors");
+  try {
+    requirePermission(user, "author:manage");
+  } catch {
+    redirect("/admin");
+  }
+
+  const authors = await listAuthors();
+
   return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-bold">Authors</h1>
-      <p className="text-sm text-muted-foreground">
-        Manage authors. Data is loaded from PostgreSQL via admin services.
-      </p>
-    </div>
+    <AuthorsManager
+      items={authors.map((a) => ({
+        id: a.id,
+        displayName: a.displayName,
+        username: a.username,
+        bio: a.bio,
+        isPublic: a.isPublic,
+        articleCount: a._count.articles,
+        userName: a.user?.name ?? null,
+      }))}
+    />
   );
 }

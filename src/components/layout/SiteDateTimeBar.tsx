@@ -91,19 +91,32 @@ function ClockTime() {
   const [time, setTime] = useState<string | null>(null);
 
   useEffect(() => {
+    const mq = window.matchMedia("(min-width: 768px)");
+    let id: number | null = null;
     const tick = () => {
-      if (document.hidden) return;
+      if (document.hidden || !mq.matches) return;
       setTime(formatTime(new Date()));
     };
-    tick();
-    const id = window.setInterval(tick, 1000);
+    const syncTimer = () => {
+      if (id !== null) {
+        window.clearInterval(id);
+        id = null;
+      }
+      if (mq.matches) {
+        tick();
+        id = window.setInterval(tick, 1000);
+      }
+    };
+    syncTimer();
     const onVis = () => {
       if (!document.hidden) tick();
     };
     document.addEventListener("visibilitychange", onVis);
+    mq.addEventListener("change", syncTimer);
     return () => {
-      window.clearInterval(id);
+      if (id !== null) window.clearInterval(id);
       document.removeEventListener("visibilitychange", onVis);
+      mq.removeEventListener("change", syncTimer);
     };
   }, []);
 
@@ -118,48 +131,66 @@ export function SiteDateTimeBar({ locale }: { locale: Locale }) {
   const [labels, setLabels] = useState<DateLabels | null>(null);
 
   useEffect(() => {
+    const mq = window.matchMedia("(min-width: 768px)");
+    let id: number | null = null;
     const refresh = () => {
-      if (document.hidden) return;
+      if (document.hidden || !mq.matches) return;
       const next = buildDateLabels(new Date(), locale);
       setLabels((prev) =>
         prev && prev.dayKey === next.dayKey ? prev : next,
       );
     };
-    refresh();
-    const id = window.setInterval(refresh, 60_000);
+    const syncTimer = () => {
+      if (id !== null) {
+        window.clearInterval(id);
+        id = null;
+      }
+      if (mq.matches) {
+        refresh();
+        id = window.setInterval(refresh, 60_000);
+      }
+    };
+    syncTimer();
     const onVis = () => {
       if (!document.hidden) refresh();
     };
     document.addEventListener("visibilitychange", onVis);
+    mq.addEventListener("change", syncTimer);
     return () => {
-      window.clearInterval(id);
+      if (id !== null) window.clearInterval(id);
       document.removeEventListener("visibilitychange", onVis);
+      mq.removeEventListener("change", syncTimer);
     };
   }, [locale]);
 
   return (
-    <div className="border-b border-chrome-border bg-chrome text-chrome-foreground">
-      <div className="mx-auto flex max-w-7xl flex-col gap-0.5 px-4 py-1.5 text-[11px] leading-snug sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:text-xs">
-        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-chrome-foreground/90">
-          <ClockTime />
-          <span aria-hidden className="hidden text-chrome-foreground/35 sm:inline">
+    <div className="hidden border-b border-border/70 bg-surface/95 text-muted-foreground md:block">
+      <div className="mx-auto flex min-h-9 max-w-7xl flex-wrap items-center justify-center gap-x-3 gap-y-1 px-4 py-1.5 text-center text-[11px] font-medium tracking-[0.01em] sm:text-xs">
+        <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5">
+          <span className="inline-flex items-center gap-1.5">
+            <span
+              aria-hidden
+              className="h-1.5 w-1.5 rounded-full bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.65)]"
+            />
+            <ClockTime />
+          </span>
+          <span aria-hidden className="text-border">
             |
           </span>
-          <span className="text-chrome-foreground/70">Addis Ababa</span>
+          <span className="font-medium text-foreground/85">Addis Ababa</span>
+          <span aria-hidden className="text-border">
+            ·
+          </span>
+          <span>{labels?.gregLabel ?? "—"}</span>
         </div>
-        <div className="flex min-w-0 flex-col gap-0.5 sm:items-end">
-          <p className="truncate text-chrome-foreground/85">
-            <span className="mr-1.5 font-semibold uppercase tracking-wider text-gvn-red">
-              {locale === "am" ? "ግሪጎሪያን" : "Gregorian"}
-            </span>
-            {labels?.gregLabel ?? "—"}
-          </p>
-          <p className="truncate text-chrome-foreground/85">
-            <span className="mr-1.5 font-semibold uppercase tracking-wider text-gvn-red">
-              {locale === "am" ? "ኢትዮጵያዊ" : "Ethiopian"}
-            </span>
-            {labels?.ethLabel ?? "—"}
-          </p>
+        <span aria-hidden className="hidden text-border md:inline">
+          |
+        </span>
+        <div className="flex items-center justify-center gap-2">
+          <span className="rounded bg-gvn-red/12 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.1em] text-gvn-red">
+            {locale === "am" ? "ኢትዮጵያዊ" : "ETH"}
+          </span>
+          <span>{labels?.ethLabel ?? "—"}</span>
         </div>
       </div>
     </div>

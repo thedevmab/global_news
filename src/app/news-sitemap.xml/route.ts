@@ -1,6 +1,15 @@
 import { prisma } from "@/lib/db";
 import { getSiteUrl } from "@/lib/env";
 
+function escapeXml(value: string) {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
+
 export async function GET() {
   const base = getSiteUrl();
   const since = new Date(Date.now() - 48 * 60 * 60 * 1000);
@@ -10,16 +19,27 @@ export async function GET() {
       deletedAt: null,
       publishedAt: { gte: since, lte: new Date() },
     },
-    orderBy: { publishedAt: "desc" },
+    orderBy: [{ updatedAt: "desc" }, { publishedAt: "desc" }],
     take: 1000,
-    include: { category: true },
+    select: {
+      slug: true,
+      language: true,
+      headline: true,
+      publishedAt: true,
+      createdAt: true,
+      category: { select: { slug: true } },
+    },
   });
 
   const urls = articles
-    .map(
-      (a) => `
+    .map((a) => {
+      const path =
+        a.language === "am"
+          ? `/am/${a.category.slug}/${a.slug}`
+          : `/${a.category.slug}/${a.slug}`;
+      return `
   <url>
-    <loc>${base}/${a.category.slug}/${a.slug}</loc>
+    <loc>${escapeXml(`${base}${path}`)}</loc>
     <news:news>
       <news:publication>
         <news:name>Global Voice Network</news:name>
@@ -28,8 +48,8 @@ export async function GET() {
       <news:publication_date>${(a.publishedAt || a.createdAt).toISOString()}</news:publication_date>
       <news:title><![CDATA[${a.headline}]]></news:title>
     </news:news>
-  </url>`,
-    )
+  </url>`;
+    })
     .join("");
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
@@ -41,7 +61,7 @@ ${urls}
   return new Response(xml, {
     headers: {
       "Content-Type": "application/xml; charset=utf-8",
-      "Cache-Control": "public, s-maxage=300",
+      "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600",
     },
   });
 }

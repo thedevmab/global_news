@@ -1,12 +1,21 @@
 import type { Metadata } from "next";
 import { ArticlePageView } from "@/components/public/ArticlePage";
-import { getArticleForRequest } from "@/server/articles/public";
+import { pickVariantKey } from "@/lib/media-url";
 import { absoluteUrl } from "@/lib/utils";
+import { getArticleForRequest, listLatestArticles } from "@/server/articles/public";
 
 export const revalidate = 300;
 
 export async function generateStaticParams() {
-  return [];
+  try {
+    const { items } = await listLatestArticles({ page: 1, pageSize: 12 });
+    return items.map((a) => ({
+      category: a.category.slug,
+      slug: a.slug,
+    }));
+  } catch {
+    return [];
+  }
 }
 
 export async function generateMetadata({
@@ -18,17 +27,34 @@ export async function generateMetadata({
   const article = await getArticleForRequest(category, slug, "en");
   if (!article) return { title: "Not found" };
   const url = absoluteUrl(`/${category}/${slug}`);
+  const title = article.seoTitle || article.headline;
+  const description = article.seoDescription || article.summary;
+  const imagePath = pickVariantKey(article.featuredMedia, 1600);
+  const ogImage = imagePath ? absoluteUrl(imagePath) : absoluteUrl("/brand/gvn-logo-navy.jpg");
+
   return {
-    title: article.seoTitle || article.headline,
-    description: article.seoDescription || article.summary,
+    title,
+    description,
     alternates: { canonical: url },
     openGraph: {
-      title: article.headline,
-      description: article.summary,
+      title,
+      description,
       type: "article",
       url,
       publishedTime: article.publishedAt?.toISOString(),
       modifiedTime: article.updatedAt.toISOString(),
+      images: [
+        {
+          url: ogImage,
+          alt: article.featuredMedia?.altText || article.headline,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [ogImage],
     },
   };
 }

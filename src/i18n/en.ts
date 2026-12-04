@@ -209,6 +209,22 @@ export const en = {
     goals: "G",
     assists: "A",
     matchesPlayed: "Apps",
+    tabs: {
+      overview: "Overview",
+      live: "Live Scores",
+      premierLeague: "Premier League",
+      fixtures: "Fixtures",
+      results: "Results",
+      standings: "Standings",
+      statistics: "Statistics",
+      news: "Football News",
+    },
+    lastWeekResults: "Last Week's Premier League Results",
+    upcomingFixtures: "Upcoming Fixtures",
+    topScorers: "Top Scorers & Player Leaders",
+    footballNews: "Latest Football News",
+    updatedLabel: "Updated",
+    refresh: "Refresh",
   },
   businessPage: {
     newsTab: "News",
@@ -440,6 +456,22 @@ export type Dictionary = {
     goals: string;
     assists: string;
     matchesPlayed: string;
+    tabs: {
+      overview: string;
+      live: string;
+      premierLeague: string;
+      fixtures: string;
+      results: string;
+      standings: string;
+      statistics: string;
+      news: string;
+    };
+    lastWeekResults: string;
+    upcomingFixtures: string;
+    topScorers: string;
+    footballNews: string;
+    updatedLabel: string;
+    refresh: string;
   };
   businessPage: {
     newsTab: string;

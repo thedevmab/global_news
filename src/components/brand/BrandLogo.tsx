@@ -5,8 +5,8 @@ export function BrandLogo({
   className,
   imageClassName,
   priority = false,
-  width = 144,
-  height = 51,
+  width = 56,
+  height = 56,
 }: {
   className?: string;
   imageClassName?: string;
@@ -17,18 +17,17 @@ export function BrandLogo({
   return (
     <span
       className={cn(
-        "inline-flex items-center justify-center dark:bg-transparent",
-        "rounded-md bg-gvn-navy px-2 py-1 dark:rounded-none dark:bg-transparent dark:px-0 dark:py-0",
+        "inline-flex shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gvn-deep-navy shadow-sm ring-1 ring-black/10 dark:ring-white/15",
         className,
       )}
     >
       <Image
-        src="/brand/gvn-logo-mark.png"
+        src="/brand/gvn-logo-navy.jpg"
         alt=""
         width={width}
         height={height}
         priority={priority}
-        className={cn("h-8 w-auto", imageClassName)}
+        className={cn("h-12 w-12 object-cover", imageClassName)}
       />
     </span>
   );

@@ -64,11 +64,17 @@ function revalidateMany(...paths: string[]) {
   for (const p of paths) revalidatePath(p);
 }
 
+function revalidatePublicSite() {
+  revalidatePath("/", "layout");
+  revalidatePath("/am", "layout");
+}
+
 export async function categoryCreateAction(input: unknown): Promise<ActionResult> {
   try {
     const user = await requireUser();
     await createCategory(user, input);
     revalidateMany("/admin/categories");
+    revalidatePublicSite();
     return ok(undefined);
   } catch (err) {
     return toActionError(err);
@@ -83,6 +89,7 @@ export async function categoryUpdateAction(
     const user = await requireUser();
     await updateCategory(user, id, input);
     revalidateMany("/admin/categories");
+    revalidatePublicSite();
     return ok(undefined);
   } catch (err) {
     return toActionError(err);
@@ -94,6 +101,7 @@ export async function categoryDeleteAction(id: string): Promise<ActionResult> {
     const user = await requireUser();
     await deleteCategory(user, id);
     revalidateMany("/admin/categories");
+    revalidatePublicSite();
     return ok(undefined);
   } catch (err) {
     return toActionError(err);
@@ -105,6 +113,7 @@ export async function tagCreateAction(input: unknown): Promise<ActionResult> {
     const user = await requireUser();
     await createTag(user, input);
     revalidateMany("/admin/tags");
+    revalidatePublicSite();
     return ok(undefined);
   } catch (err) {
     return toActionError(err);
@@ -119,6 +128,7 @@ export async function tagUpdateAction(
     const user = await requireUser();
     await updateTag(user, id, input);
     revalidateMany("/admin/tags");
+    revalidatePublicSite();
     return ok(undefined);
   } catch (err) {
     return toActionError(err);
@@ -133,6 +143,7 @@ export async function tagMergeAction(
     const user = await requireUser();
     await mergeTags(user, sourceId, targetId);
     revalidateMany("/admin/tags");
+    revalidatePublicSite();
     return ok(undefined);
   } catch (err) {
     return toActionError(err);
@@ -144,6 +155,7 @@ export async function tagDeleteAction(id: string): Promise<ActionResult> {
     const user = await requireUser();
     await deleteTag(user, id);
     revalidateMany("/admin/tags");
+    revalidatePublicSite();
     return ok(undefined);
   } catch (err) {
     return toActionError(err);
@@ -155,6 +167,7 @@ export async function authorCreateAction(input: unknown): Promise<ActionResult> 
     const user = await requireUser();
     await createAuthor(user, input);
     revalidateMany("/admin/authors");
+    revalidatePublicSite();
     return ok(undefined);
   } catch (err) {
     return toActionError(err);
@@ -169,6 +182,7 @@ export async function authorUpdateAction(
     const user = await requireUser();
     await updateAuthor(user, id, input);
     revalidateMany("/admin/authors");
+    revalidatePublicSite();
     return ok(undefined);
   } catch (err) {
     return toActionError(err);
@@ -180,6 +194,7 @@ export async function authorDeleteAction(id: string): Promise<ActionResult> {
     const user = await requireUser();
     await deleteAuthor(user, id);
     revalidateMany("/admin/authors");
+    revalidatePublicSite();
     return ok(undefined);
   } catch (err) {
     return toActionError(err);
@@ -227,6 +242,7 @@ export async function homepageUpdateAction(input: unknown): Promise<ActionResult
     const user = await requireUser();
     await updateHomepageLayout(user, input);
     revalidateMany("/admin/homepage", "/", "/am");
+    revalidatePublicSite();
     return ok(undefined);
   } catch (err) {
     return toActionError(err);
@@ -238,6 +254,7 @@ export async function breakingCreateAction(input: unknown): Promise<ActionResult
     const user = await requireUser();
     await createBreakingItem(user, input);
     revalidateMany("/admin/breaking");
+    revalidatePublicSite();
     return ok(undefined);
   } catch (err) {
     return toActionError(err);
@@ -252,6 +269,7 @@ export async function breakingUpdateAction(
     const user = await requireUser();
     await updateBreakingItem(user, id, input);
     revalidateMany("/admin/breaking");
+    revalidatePublicSite();
     return ok(undefined);
   } catch (err) {
     return toActionError(err);
@@ -263,6 +281,7 @@ export async function breakingDeleteAction(id: string): Promise<ActionResult> {
     const user = await requireUser();
     await deleteBreakingItem(user, id);
     revalidateMany("/admin/breaking");
+    revalidatePublicSite();
     return ok(undefined);
   } catch (err) {
     return toActionError(err);
@@ -349,6 +368,7 @@ export async function adCreateAction(input: unknown): Promise<ActionResult> {
     const user = await requireUser();
     await createAdvertisement(user, input);
     revalidateMany("/admin/advertisements", "/", "/am");
+    revalidatePublicSite();
     revalidatePath("/", "layout");
     revalidatePath("/am", "layout");
     return ok(undefined);
@@ -365,6 +385,7 @@ export async function adUpdateAction(
     const user = await requireUser();
     await updateAdvertisement(user, id, input);
     revalidateMany("/admin/advertisements", "/", "/am");
+    revalidatePublicSite();
     revalidatePath("/", "layout");
     revalidatePath("/am", "layout");
     return ok(undefined);
@@ -378,6 +399,7 @@ export async function adDeleteAction(id: string): Promise<ActionResult> {
     const user = await requireUser();
     await deleteAdvertisement(user, id);
     revalidateMany("/admin/advertisements", "/", "/am");
+    revalidatePublicSite();
     revalidatePath("/", "layout");
     revalidatePath("/am", "layout");
     return ok(undefined);
@@ -391,6 +413,7 @@ export async function settingsUpdateAction(input: unknown): Promise<ActionResult
     const user = await requireUser();
     await updateSiteSettings(user, input);
     revalidateMany("/admin/settings");
+    revalidatePublicSite();
     return ok(undefined);
   } catch (err) {
     return toActionError(err);
@@ -413,6 +436,7 @@ export async function mediaMetaAction(
       },
     );
     revalidateMany("/admin/media");
+    revalidatePublicSite();
     return ok(undefined);
   } catch (err) {
     return toActionError(err);
@@ -424,6 +448,7 @@ export async function mediaDeleteAction(id: string): Promise<ActionResult> {
     const user = await requireUser();
     await deleteMedia(user, id);
     revalidateMany("/admin/media");
+    revalidatePublicSite();
     return ok(undefined);
   } catch (err) {
     return toActionError(err);

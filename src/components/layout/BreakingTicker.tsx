@@ -35,22 +35,26 @@ export function BreakingTicker({
 
   return (
     <div
-      className="border-b border-chrome-border bg-chrome text-chrome-foreground"
+      className="border-b border-border/80 bg-card text-foreground"
       role="region"
       aria-label={dict.home.breaking}
     >
-      <div className="mx-auto flex h-9 max-w-7xl items-center gap-3 px-4">
-        <span className="inline-flex shrink-0 items-center rounded-full bg-gvn-red px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
-          {dict.home.breaking}
+      <div className="mx-auto flex h-10 max-w-7xl items-center gap-3 px-4">
+        <span className="inline-flex shrink-0 items-center gap-1.5 rounded bg-gvn-red px-2.5 py-1 font-sans text-[10px] font-bold uppercase tracking-[0.12em] text-white shadow-xs">
+          <span
+            aria-hidden
+            className="h-1.5 w-1.5 animate-pulse rounded-full bg-white"
+          />
+          <span>{dict.home.breaking}</span>
         </span>
         <div
-          className="relative min-w-0 flex-1 overflow-hidden"
+          className="relative min-w-0 flex-1 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_18px,black_calc(100%-18px),transparent)]"
           onMouseEnter={() => setPaused(true)}
           onMouseLeave={() => setPaused(false)}
         >
           <ul
             className={cn(
-              "flex w-max items-center whitespace-nowrap text-[13px]",
+              "flex w-max items-center whitespace-nowrap font-sans text-[13px] font-medium",
               !paused && "animate-gvn-ticker",
             )}
           >
@@ -61,11 +65,11 @@ export function BreakingTicker({
                     item.language === "am" ? "am" : locale,
                     `/${item.categorySlug}/${item.slug}`,
                   )}
-                  className="hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="transition-colors hover:text-gvn-red hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {item.headline}
                 </Link>
-                <span aria-hidden className="px-4 text-chrome-foreground/35">
+                <span aria-hidden className="px-4 text-gvn-red">
                   •
                 </span>
               </li>
@@ -74,7 +78,7 @@ export function BreakingTicker({
         </div>
         <button
           type="button"
-          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-chrome-foreground/80 hover:bg-chrome-muted hover:text-chrome-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="-mr-1.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           aria-pressed={paused}
           aria-label={paused ? "Resume breaking news" : "Pause breaking news"}
           onClick={() => setPaused((value) => !value)}

@@ -39,7 +39,7 @@ export function youtubeThumbnail(videoId: string): string {
 export async function getChannelVideos(): Promise<ChannelVideo[]> {
   const response = await fetch(FEED_URL, {
     next: { revalidate: 1800 },
-    signal: AbortSignal.timeout(3500),
+    signal: AbortSignal.timeout(1800),
     headers: {
       "user-agent": "GVN-Newsroom/1.0",
       accept: "application/atom+xml, application/xml, text/xml",

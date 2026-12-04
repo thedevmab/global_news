@@ -10,7 +10,7 @@ import Youtube from "@tiptap/extension-youtube";
 import { sanitizeArticleHtml } from "@/lib/security/sanitize";
 
 const extensions = [
-  StarterKit,
+  StarterKit.configure({ link: false }),
   Link.configure({ openOnClick: false }),
   Image,
   Table.configure({ resizable: false }),

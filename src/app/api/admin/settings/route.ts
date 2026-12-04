@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { auth } from "@/lib/auth";
 import { updateSiteSettings } from "@/server/settings/service";
 import { isAppError } from "@/lib/errors";
@@ -11,6 +12,9 @@ export async function PUT(req: Request) {
   try {
     const body = await req.json();
     const data = await updateSiteSettings(session.user, body);
+    revalidatePath("/admin/settings");
+    revalidatePath("/", "layout");
+    revalidatePath("/am", "layout");
     return NextResponse.json(data);
   } catch (err) {
     if (isAppError(err)) {

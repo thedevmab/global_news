@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { auth } from "@/lib/auth";
 import { transitionArticle } from "@/server/articles/service";
 import { isAppError } from "@/lib/errors";
@@ -18,6 +19,8 @@ export async function POST(
       ...body,
       articleId: id,
     });
+    revalidatePath("/");
+    revalidatePath("/am");
     return NextResponse.json({ id: article.id, status: article.status });
   } catch (err) {
     if (isAppError(err)) {

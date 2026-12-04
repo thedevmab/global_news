@@ -9,6 +9,7 @@ import { z } from "zod";
 const homepageSchema = z.object({
   leadArticleId: z.string().uuid().nullable(),
   secondaryArticleIds: z.array(z.string().uuid()).max(4),
+  categoryIds: z.array(z.string().uuid()).optional(),
 });
 
 export async function getHomepageLayout() {
@@ -29,6 +30,14 @@ export async function getHomepageLayout() {
   return slots;
 }
 
+export async function getHomepageCategoryIds(): Promise<string[]> {
+  const rows = await prisma.homepageCategory.findMany({
+    orderBy: { position: "asc" },
+    select: { categoryId: true },
+  });
+  return rows.map((r) => r.categoryId);
+}
+
 export async function updateHomepageLayout(user: AuthUser, input: unknown) {
   requirePermission(user, "homepage:manage");
   const data = homepageSchema.parse(input);
@@ -42,7 +51,7 @@ export async function updateHomepageLayout(user: AuthUser, input: unknown) {
       await tx.homepageSlot.create({
         data: {
           type: HomepageSlotType.LEAD,
-          position: 1,
+          position: 0,
           articleId: data.leadArticleId,
         },
       });
@@ -55,6 +64,18 @@ export async function updateHomepageLayout(user: AuthUser, input: unknown) {
           articleId: data.secondaryArticleIds[i],
         },
       });
+    }
+    if (data.categoryIds !== undefined) {
+      const uniqueIds = Array.from(new Set(data.categoryIds));
+      await tx.homepageCategory.deleteMany();
+      if (uniqueIds.length > 0) {
+        await tx.homepageCategory.createMany({
+          data: uniqueIds.map((categoryId, idx) => ({
+            categoryId,
+            position: idx + 1,
+          })),
+        });
+      }
     }
   });
 

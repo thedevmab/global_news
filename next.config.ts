@@ -16,6 +16,7 @@ const nextConfig: NextConfig = {
   compress: true,
   images: {
     formats: ["image/avif", "image/webp"],
+    minimumCacheTTL: 60 * 60 * 24 * 30,
     remotePatterns: [
       {
         protocol: "https",
@@ -59,6 +60,26 @@ const nextConfig: NextConfig = {
       },
       {
         protocol: "https",
+        hostname: "a3.espncdn.com",
+        pathname: "/**",
+      },
+      {
+        protocol: "https",
+        hostname: "a4.espncdn.com",
+        pathname: "/**",
+      },
+      {
+        protocol: "https",
+        hostname: "espnmedia-cdn.akamaized.net",
+        pathname: "/**",
+      },
+      {
+        protocol: "https",
+        hostname: "crests.football-data.org",
+        pathname: "/**",
+      },
+      {
+        protocol: "https",
         hostname: "www.thesportsdb.com",
         pathname: "/**",
       },
@@ -95,6 +116,7 @@ const nextConfig: NextConfig = {
     ];
   },
   experimental: {
+    optimizePackageImports: ["lucide-react", "date-fns"],
     serverActions: {
       bodySizeLimit: "6mb",
     },

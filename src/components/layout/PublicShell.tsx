@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { Header } from "./Header";
 import { Footer } from "./Footer";
 import { BreakingTicker } from "./BreakingTicker";
+import { MobileBottomBar } from "./MobileBottomBar";
 import { SiteDateTimeBar } from "./SiteDateTimeBar";
 import { AdSlot } from "@/components/media/AdSlot";
 import { getBreakingNews } from "@/server/articles/public";
@@ -40,22 +41,26 @@ export async function PublicShell({
 }) {
   return (
     <div
-      className={locale === "am" ? "lang-am flex min-h-full flex-col" : "flex min-h-full flex-col"}
+      className={
+        locale === "am"
+          ? "lang-am flex min-h-full flex-col"
+          : "flex min-h-full flex-col"
+      }
       lang={locale}
     >
       <SiteDateTimeBar locale={locale} />
+      <Header locale={locale} />
       <Suspense fallback={null}>
         <BreakingTickerSection locale={locale} />
       </Suspense>
-      <Header locale={locale} />
-      <Suspense fallback={null}>
-        <AdSlot slotKey="HEADER" className="mx-auto max-w-7xl px-4 py-3" />
-      </Suspense>
       <main className="flex-1">{children}</main>
       <Suspense fallback={null}>
-        <AdSlot slotKey="FOOTER" className="mx-auto max-w-7xl px-4 py-3" />
+        <div className="mx-auto w-full max-w-7xl px-4 py-4">
+          <AdSlot slotKey="FOOTER" />
+        </div>
       </Suspense>
       <Footer locale={locale} />
+      <MobileBottomBar locale={locale} />
     </div>
   );
 }

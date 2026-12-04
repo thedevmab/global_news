@@ -6,9 +6,11 @@ import { cn } from "@/lib/utils";
 export async function AdSlot({
   slotKey,
   className,
+  variant = "default",
 }: {
   slotKey: AdSlotKey;
   className?: string;
+  variant?: "default" | "masthead";
 }) {
   let ad: Awaited<ReturnType<typeof getActiveAd>> = null;
   try {
@@ -23,21 +25,36 @@ export async function AdSlot({
       ? ad.destinationUrl
       : null;
 
+  const isMasthead = variant === "masthead";
+
   const image = ad.imageUrl ? (
     // eslint-disable-next-line @next/next/no-img-element -- ad hosts are arbitrary
     <img
       src={ad.imageUrl}
       alt={ad.name}
-      loading="lazy"
+      loading={isMasthead ? "eager" : "lazy"}
       decoding="async"
-      className="gvn-media mx-auto h-auto max-h-36 w-full max-w-5xl object-contain md:max-h-44"
+      className={cn(
+        "gvn-media object-contain",
+        isMasthead
+          ? "mx-auto block h-auto max-h-32 w-full max-w-full rounded-lg border border-border/70 bg-white/95 p-1 shadow-xs dark:border-white/15 sm:max-h-36 md:ml-auto md:mr-0 md:max-h-24 lg:max-h-28"
+          : "mx-auto h-auto max-h-40 w-full max-w-5xl md:max-h-48",
+      )}
     />
   ) : null;
 
   return (
-    <aside className={cn("w-full", className)} aria-label="Sponsored">
-      <p className="mb-1.5 text-center text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
-        Sponsored
+    <aside
+      className={cn(isMasthead ? "w-full md:w-auto" : "w-full", className)}
+      aria-label="Advertisement"
+    >
+      <p
+        className={cn(
+          "font-sans text-[9px] font-semibold uppercase tracking-[0.2em] text-muted-foreground/80",
+          isMasthead ? "mb-1 text-center md:text-right" : "mb-1.5 text-center",
+        )}
+      >
+        Advertisement
       </p>
       {ad.scriptHtml ? (
         // Isolate third-party ad markup from the parent document (no allow-same-origin).
@@ -45,7 +62,10 @@ export async function AdSlot({
           title={ad.name}
           sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
           srcDoc={ad.scriptHtml}
-          className="mx-auto h-28 w-full max-w-5xl border-0 md:h-36"
+          className={cn(
+            "mx-auto w-full border-0",
+            isMasthead ? "h-24 md:h-[90px]" : "h-28 max-w-5xl md:h-36",
+          )}
           loading="lazy"
           referrerPolicy="no-referrer"
         />

@@ -1,15 +1,30 @@
-﻿import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
+import { getCurrentUser } from "@/lib/auth";
+import { requirePermission } from "@/lib/rbac";
+import { listTags } from "@/server/tags/service";
+import { TagsManager } from "@/components/admin/TagsManager";
 
-export default async function AdminPage() {
-  const session = await auth();
-  if (!session?.user) redirect("/login");
+export const metadata = { title: "Tags" };
+
+export default async function AdminTagsPage() {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login?callbackUrl=/admin/tags");
+  try {
+    requirePermission(user, "tag:manage");
+  } catch {
+    redirect("/admin");
+  }
+
+  const tags = await listTags();
+
   return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-bold">Tags</h1>
-      <p className="text-sm text-muted-foreground">
-        Manage tags. Data is loaded from PostgreSQL via admin services.
-      </p>
-    </div>
+    <TagsManager
+      items={tags.map((t) => ({
+        id: t.id,
+        name: t.name,
+        slug: t.slug,
+        articleCount: t._count.articles,
+      }))}
+    />
   );
 }

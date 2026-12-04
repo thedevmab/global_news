@@ -164,9 +164,9 @@ export async function NewsPage({
                       {dict.home.latest}
                     </p>
                   ) : null}
-                  <div className="divide-y divide-border">
+                  <div className="space-y-4 sm:space-y-0 sm:divide-y sm:divide-border">
                     {rest.map((article) => (
-                      <div key={article.id} className="py-4 first:pt-0">
+                      <div key={article.id} className="sm:py-4 sm:first:pt-0">
                         <ArticleCard
                           article={article}
                           locale={locale}

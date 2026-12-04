@@ -209,7 +209,7 @@ async function listLatestArticlesUncached(opts: {
     prisma.article.findMany({
       where,
       select: articleCardSelect,
-      orderBy: [{ publishedAt: "desc" }, { id: "desc" }],
+      orderBy: [{ updatedAt: "desc" }, { publishedAt: "desc" }, { id: "desc" }],
       skip: (page - 1) * pageSize,
       take: pageSize,
     }),
@@ -373,7 +373,7 @@ async function listByTagUncached(tagSlug: string, opts: ListOpts) {
     prisma.article.findMany({
       where,
       select: articleCardSelect,
-      orderBy: [{ publishedAt: "desc" }, { id: "desc" }],
+      orderBy: [{ updatedAt: "desc" }, { publishedAt: "desc" }, { id: "desc" }],
       skip: (page - 1) * pageSize,
       take: pageSize,
     }),
@@ -437,7 +437,7 @@ async function listByAuthorUncached(username: string, opts: ListOpts) {
     prisma.article.findMany({
       where,
       select: articleCardSelect,
-      orderBy: [{ publishedAt: "desc" }, { id: "desc" }],
+      orderBy: [{ updatedAt: "desc" }, { publishedAt: "desc" }, { id: "desc" }],
       skip: (page - 1) * pageSize,
       take: pageSize,
     }),
@@ -547,22 +547,71 @@ export const getBreakingNews = cachedQuery(
   async (language?: Lang, limit?: number) => {
     const take = limit ?? 5;
     const now = new Date();
-    return prisma.article.findMany({
-      where: {
-        ...publishedWhere(language),
-        isBreaking: true,
-        OR: [{ breakingExpiresAt: null }, { breakingExpiresAt: { gt: now } }],
-      },
-      select: {
-        id: true,
-        headline: true,
-        slug: true,
-        language: true,
-        category: { select: { slug: true, nameEn: true, nameAm: true } },
-      },
-      orderBy: [{ publishedAt: "desc" }],
-      take,
-    });
+    const articleSelect = {
+      id: true,
+      headline: true,
+      slug: true,
+      language: true,
+      category: { select: { slug: true, nameEn: true, nameAm: true } },
+    } as const;
+
+    const [curatedItems, flaggedArticles] = await Promise.all([
+      prisma.breakingNewsItem.findMany({
+        where: {
+          isActive: true,
+          OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+        },
+        orderBy: [{ position: "asc" }, { createdAt: "desc" }],
+        take: take * 2,
+      }),
+      prisma.article.findMany({
+        where: {
+          ...publishedWhere(language),
+          isBreaking: true,
+          OR: [{ breakingExpiresAt: null }, { breakingExpiresAt: { gt: now } }],
+        },
+        select: articleSelect,
+        orderBy: [{ publishedAt: "desc" }],
+        take,
+      }),
+    ]);
+
+    const curatedArticleIds = Array.from(
+      new Set(curatedItems.map((item) => item.articleId)),
+    );
+    const curatedArticles = curatedArticleIds.length
+      ? await prisma.article.findMany({
+          where: {
+            ...publishedWhere(language),
+            id: { in: curatedArticleIds },
+          },
+          select: articleSelect,
+        })
+      : [];
+    const curatedById = new Map(curatedArticles.map((a) => [a.id, a]));
+
+    const combined: typeof flaggedArticles = [];
+    const seen = new Set<string>();
+
+    for (const item of curatedItems) {
+      const article = curatedById.get(item.articleId);
+      if (!article || seen.has(article.id)) continue;
+      seen.add(article.id);
+      combined.push({
+        ...article,
+        headline: item.label?.trim() || article.headline,
+      });
+      if (combined.length >= take) return combined;
+    }
+
+    for (const article of flaggedArticles) {
+      if (seen.has(article.id)) continue;
+      seen.add(article.id);
+      combined.push(article);
+      if (combined.length >= take) break;
+    }
+
+    return combined;
   },
   ["getBreakingNews"],
   { tags: [tags.breaking, tags.articles], revalidate: 30 },
@@ -660,7 +709,7 @@ export const getHomepageCategorySections = cachedQuery(
               hideFromHomepage: false,
             },
             select: articleCardSelect,
-            orderBy: [{ publishedAt: "desc" }],
+            orderBy: [{ updatedAt: "desc" }, { publishedAt: "desc" }],
             take,
           });
           return { category: hc.category, articles };

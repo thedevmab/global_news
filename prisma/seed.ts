@@ -128,99 +128,104 @@ async function ensureStarterArticles(
 
   const stories = [
     {
-      slug: "mekelle-vehicle-curfew",
-      language: ContentLanguage.am,
+      slug: "ethiopia-municipal-digital-land-registry",
+      language: ContentLanguage.en,
       category: "politics",
       headline:
-        "በመቐለ ከተማ ማንኛውም ተሽከርካሪ ከዛሬ ጀምሮ ከምሽቱ 2 ሰዓት እስከ ንጋት 12 ሰዓት ባለው ጊዜ ውስጥ እንዳይንቀሳቀስ የሰዓት እላፊ ገደብ ተጣለ።",
+        "Ethiopia rolls out biometric municipal land registry across twelve regional capitals",
       summary:
-        "በመቐለ ከተማ የተጣለ የሰዓት እላፊ ገደብ ከምሽቱ 2 ሰዓት እስከ ንጋት 12 ሰዓት ተሽከርካሪ እንዳይንቀሳቀስ ያዛል።",
+        "Twelve regional cities have activated linked geospatial parcel registries that verify title deeds within minutes and curb overlapping land claims.",
       paragraphs: [
-        "በመቐለ ከተማ ማንኛውም ተሽከርካሪ ከዛሬ ጀምሮ ከምሽቱ 2 ሰዓት እስከ ንጋት 12 ሰዓት ባለው ጊዜ ውስጥ እንዳይንቀሳቀስ የሰዓት እላፊ ገደብ ተጣለ።",
-        "ባለሥልጣናት ደህንነትን ለማጠናከር እርምጃው አስፈላጊ መሆኑን አስታውቀዋል። ግሎባል ቮይስ ኔትወርክ እድገቱን ይከታተላል።",
+        "Municipal urban planning authorities launched an interconnected digital cadastre across twelve regional capitals, replacing paper deed books with high-precision GPS parcel surveys.",
+        "Housing finance officials said commercial lenders can now confirm collateral validity within an hour.",
       ],
       daysAgo: 0,
       featured: true,
       breaking: true,
     },
     {
-      slug: "ethiopia-navy-reorganization",
-      language: ContentLanguage.am,
-      category: "politics",
+      slug: "hawassa-geothermal-steam-industrial-park",
+      language: ContentLanguage.en,
+      category: "business",
       headline:
-        "የኢትዮጵያ ባህር ኃይል በአየር፣ በየብስ እና በባህር ዘመቻዎችን መፈጸም በሚያስችል መልኩ እንደገና መደራጀቱን አስታወቀ",
+        "Rift Valley geothermal plant feeds clean industrial steam to Hawassa textile exporters",
       summary:
-        "የኢትዮጵያ ባህር ኃይል በአየር፣ በብስ እና በባህር እንዲሰራ እንደገና መደራጀቱን አስታወቀ።",
+        "Textile and garment factories in Hawassa have begun tapping direct Rift Valley geothermal steam, slashing factory energy costs.",
       paragraphs: [
-        "የኢትዮጵያ ባህር ኃይል በአየር፣ በየብስ እና በባህር ዘመቻዎችን መፈጸም በሚያስችል መልኩ እንደገና መደራጀቱን አስታወቀ።",
-        "ባለሥልጣናት ስልጠና እና ዘመናዊ መሣሪያ ቅድሚያ እንደሚሰጡ ገልጸዋል።",
+        "Engineers completed an insulated pipeline linking Rift Valley geothermal wellheads directly to garment dyeing facilities in Hawassa.",
+        "Participating manufacturers reported a 34 percent drop in thermal energy expenses during initial commercial runs.",
       ],
       daysAgo: 0,
     },
     {
-      slug: "ethiopia-economic-reforms",
-      language: ContentLanguage.am,
-      category: "business",
-      headline: "ኢትዮጵያ አዲስ የኢኮኖሚ ማሻሻያ አወጣች",
+      slug: "entoto-observatory-earth-imaging-cubesat",
+      language: ContentLanguage.en,
+      category: "technology",
+      headline:
+        "Entoto space engineers calibrate new multispectral Earth-observation CubeSat for crop mapping",
       summary:
-        "የኢትዮጵያ መንግስት እድገትን ለማፋጠን የተዘጋጀ አዲስ የኢኮኖሚ ማሻሻያ አስታውቋል።",
+        "Aerospace researchers atop Mount Entoto completed optical calibration on a 6U multispectral CubeSat built for precision agriculture.",
       paragraphs: [
-        "የኢትዮጵያ መንግስት እድገትን ለማፋጠን፣ ኢንቨስትመንትን ለመሳብ እና ስራ ለመፍጠር የተዘጋጀ አዲስ የኢኮኖሚ ማሻሻያ አስታውቋል።",
-        "ግብርና፣ ማምረቻ፣ ኃይል እና ዲጂታል አገልግሎት ቅድሚያ የተሰጣቸው ዘርፎች ናቸው።",
+        "Inside an ISO-certified cleanroom at the Entoto Space Science complex, Ethiopian aerospace engineers finalized lens alignment on an imaging CubeSat.",
+        "Open telemetry feeds will be shared with regional universities and watershed restoration teams.",
       ],
       daysAgo: 1,
     },
     {
-      slug: "ai-innovation-center-addis",
-      language: ContentLanguage.am,
-      category: "technology",
-      headline: "በአዲስ አበባ አዲስ የሰው ሰራሽ አስተውሎት ማዕከል ተከፈተ",
-      summary:
-        "በአዲስ አበባ የተከፈተ ማዕከል የአካባቢ ቋንቋዎችን የሚደግፉ የሰው ሰራሽ አስተውሎት መሣሪያዎችን ይሞክራል።",
-      paragraphs: [
-        "ባለሥልጣናት በአዲስ አበባ የሰው ሰራሽ አስተውሎት ማዕከል ከፈቱ።",
-        "ተልዕኮው በአማርኛ እና በሌሎች የአካባቢ ቋንቋዎች ለጤና፣ ለግብርና እና ለፈቃድ አገልግሎት የሚጠቅሙ መሣሪያዎችን መሞከር ነው።",
-      ],
-      daysAgo: 2,
-    },
-    {
-      slug: "premier-league-weekend-preview",
+      slug: "ethiopian-cycling-tour-simien-climb",
       language: ContentLanguage.en,
       category: "sports",
-      headline: "Premier League weekend: title race stays tight",
+      headline:
+        "High-altitude Tour of the Highlands draws international pro peloton to Gondar and Lalibela",
       summary:
-        "Arsenal, Manchester City, and the chasing pack head into a decisive stretch of fixtures.",
+        "Fourteen continental and national cycling squads tackle mountain passes between Gondar, Debark, and Lalibela.",
       paragraphs: [
-        "The Premier League title race remains open as the weekend fixtures approach.",
-        "Global Voice Network continues live coverage from the EPL board on the Sports page.",
+        "Cheering crowds lined cobblestone climbs as the six-stage Tour of the Highlands flagged off across northern Ethiopia.",
+        "Summit finishes above 3,100 meters tested international and domestic climbing specialists.",
       ],
       daysAgo: 1,
     },
     {
-      slug: "addis-film-festival-opens",
+      slug: "harar-jugol-ceramic-art-biennale",
       language: ContentLanguage.en,
       category: "entertainment",
-      headline: "Addis film festival opens with regional premieres",
+      headline:
+        "Harar Jugol hosts debut Contemporary Craft and Textile Biennale inside historic stone courtyards",
       summary:
-        "Filmmakers from Ethiopia and across East Africa gather for a week of premieres and workshops.",
+        "Weavers, natural indigo dyers, and ceramicists transform centuries-old walled alleys into open-air gallery installations.",
       paragraphs: [
-        "The Addis film festival opened with a packed premiere night.",
-        "Organizers say the program highlights new voices in Ethiopian and regional cinema.",
-      ],
-      daysAgo: 3,
-    },
-    {
-      slug: "horn-diplomacy-update",
-      language: ContentLanguage.en,
-      category: "world",
-      headline: "Horn of Africa diplomacy enters a careful new chapter",
-      summary:
-        "Regional leaders signal talks on trade corridors and security cooperation.",
-      paragraphs: [
-        "Diplomats across the Horn of Africa are testing a quieter path on trade and security.",
-        "Analysts say the coming weeks will show whether the talks produce durable agreements.",
+        "Artisans and contemporary designers gathered inside Harar's UNESCO-listed walled city for the inaugural Craft and Textile Biennale.",
+        "Curators emphasized direct collaboration between master weavers and young industrial designers.",
       ],
       daysAgo: 2,
+    },
+    {
+      slug: "indian-ocean-subsea-cable-horn-landing",
+      language: ContentLanguage.en,
+      category: "world",
+      headline:
+        "New 14,000-kilometer subsea fiber cable boosts East African cloud and banking bandwidth",
+      summary:
+        "Cable-laying vessels complete coastal landings linking Red Sea and Indian Ocean terrestrial fiber rings to inland data hubs.",
+      paragraphs: [
+        "Specialized marine cable ships completed deep-water splicing on a high-capacity 14,000-kilometer submarine fiber system.",
+        "Redundant terrestrial backhaul routes cut international cloud round-trip latency across East Africa.",
+      ],
+      daysAgo: 2,
+    },
+    {
+      slug: "gondar-historic-palace-laser-restoration",
+      language: ContentLanguage.en,
+      category: "national",
+      headline:
+        "3D LiDAR preservation team completes structural conservation of Gondar's Fasil Ghebbi castles",
+      summary:
+        "Millimeter-accurate laser scans guide traditional lime-mortar restoration across the 17th-century royal basalt enclosure.",
+      paragraphs: [
+        "Heritage engineers and master masons wrapped up structural stabilization across the palaces of Fasil Ghebbi in Gondar.",
+        "Tripod-mounted 3D LiDAR scanners helped conservationists match breathable lime mortar to original volcanic basalt.",
+      ],
+      daysAgo: 3,
     },
   ];
 
@@ -289,6 +294,25 @@ async function main() {
     await prisma.homepageCategory.create({
       data: { categoryId: categories[i].id, position: i + 1 },
     });
+  }
+
+  const breakingCount = await prisma.breakingNewsItem.count();
+  if (breakingCount === 0) {
+    const breakingArticles = await prisma.article.findMany({
+      where: { status: ArticleStatus.PUBLISHED, isBreaking: true },
+      orderBy: { publishedAt: "desc" },
+      select: { id: true },
+      take: 5,
+    });
+    for (let i = 0; i < breakingArticles.length; i++) {
+      await prisma.breakingNewsItem.create({
+        data: {
+          articleId: breakingArticles[i].id,
+          position: i,
+          isActive: true,
+        },
+      });
+    }
   }
 
   for (const key of Object.values(AdSlotKey)) {

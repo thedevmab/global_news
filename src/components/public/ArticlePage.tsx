@@ -11,7 +11,7 @@ import { AdSlot } from "@/components/media/AdSlot";
 import { getDictionary, localePath, type Locale } from "@/i18n";
 import { editorial } from "@/lib/editorial-images";
 import { pickVariantKey } from "@/lib/media-url";
-import { buildNewsArticleJsonLd } from "@/lib/seo/jsonld";
+import { buildBreadcrumbJsonLd, buildNewsArticleJsonLd } from "@/lib/seo/jsonld";
 import { absoluteUrl } from "@/lib/utils";
 import {
   getArticleForRequest,
@@ -65,11 +65,24 @@ export async function ArticlePageView({
     url: pageUrl,
   });
 
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd([
+    { name: dict.nav.home, url: absoluteUrl(localePath(locale, "/")) },
+    {
+      name: categoryName,
+      url: absoluteUrl(localePath(locale, `/${article.category.slug}`)),
+    },
+    { name: article.headline, url: pageUrl },
+  ]);
+
   return (
     <article className="mx-auto max-w-7xl px-4 py-6 md:py-8">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
       />
       <ViewTracker articleId={article.id} />
 

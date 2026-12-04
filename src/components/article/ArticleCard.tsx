@@ -34,24 +34,75 @@ export function ArticleCard({
   thumb = "square",
   className,
   priority = false,
+  showSummary = false,
 }: {
   article: ArticleCardData;
   locale: Locale;
-  variant?: "default" | "lead" | "compact" | "horizontal";
+  variant?: "default" | "lead" | "featured" | "compact" | "horizontal";
   thumb?: "square" | "wide";
   className?: string;
   priority?: boolean;
+  showSummary?: boolean;
 }) {
   const dict = getDictionary(locale);
   const href = articlePath(article);
   const image = pickVariantKey(
     article.featuredMedia,
-    thumb === "wide" || variant === "lead" ? 960 : 480,
+    thumb === "wide" || variant === "lead" || variant === "featured" ? 960 : 480,
   );
   const alt = article.featuredMedia?.altText || article.headline;
   const when = dateLabel(article);
   const cat = categoryName(locale, article.category);
   const catHref = localePath(locale, `/${article.category.slug}`);
+
+  if (variant === "featured") {
+    return (
+      <article className={cn("group flex flex-col", className)}>
+        <Link
+          href={href}
+          className="gvn-media relative mb-4 block aspect-[16/9] overflow-hidden rounded-sm bg-gvn-navy"
+        >
+          <Image
+            src={image || editorial.skyline}
+            alt={image ? alt : ""}
+            fill
+            className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+            sizes="(max-width: 1024px) 100vw, 55vw"
+            priority={priority}
+          />
+        </Link>
+        <Link
+          href={catHref}
+          className="text-[11px] font-bold uppercase tracking-[0.16em] text-gvn-red hover:underline"
+        >
+          {cat}
+        </Link>
+        <h3 className="mt-1.5 font-serif text-2xl font-bold leading-[1.2] tracking-tight text-gvn-deep-navy dark:text-white md:text-[1.75rem]">
+          <Link href={href} className="transition-colors hover:text-gvn-red">
+            {article.headline}
+          </Link>
+        </h3>
+        {article.summary ? (
+          <p className="mt-2.5 line-clamp-3 text-sm leading-relaxed text-muted-foreground sm:text-[15px]">
+            {article.summary}
+          </p>
+        ) : null}
+        <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+          <span className="font-medium text-foreground/85">{authorName(article)}</span>
+          {when ? (
+            <>
+              <span aria-hidden>·</span>
+              <time dateTime={article.publishedAt?.toISOString()}>{when}</time>
+            </>
+          ) : null}
+          <span aria-hidden>·</span>
+          <span>
+            {article.readingTimeMinutes} {dict.article.minRead}
+          </span>
+        </div>
+      </article>
+    );
+  }
 
   if (variant === "lead") {
     return (
@@ -105,12 +156,22 @@ export function ArticleCard({
 
   if (variant === "horizontal") {
     return (
-      <article className={cn("group flex w-full gap-3", className)}>
+      <article
+        className={cn(
+          "group flex w-full",
+          thumb === "wide"
+            ? "flex-col gap-3 rounded-xl border border-border/75 bg-card p-3 shadow-xs sm:flex-row sm:items-start sm:gap-4 sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none"
+            : "items-start gap-4",
+          className,
+        )}
+      >
         <Link
           href={href}
           className={cn(
-            "gvn-media relative shrink-0 bg-gvn-navy",
-            thumb === "wide" ? "h-[68px] w-[104px]" : "size-[72px]",
+            "gvn-media relative shrink-0 overflow-hidden bg-gvn-navy",
+            thumb === "wide"
+              ? "aspect-[16/9] w-full rounded-lg sm:aspect-[4/3] sm:w-44 sm:rounded-sm"
+              : "aspect-square w-20 rounded-sm sm:w-24",
           )}
         >
           <Image
@@ -118,22 +179,36 @@ export function ArticleCard({
             alt={image ? alt : ""}
             fill
             className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
-            sizes="120px"
+            sizes={thumb === "wide" ? "(max-width: 640px) 100vw, 176px" : "96px"}
+            priority={priority}
           />
         </Link>
         <div className="min-w-0 flex-1">
           <Link
             href={catHref}
-            className="text-[11px] font-bold uppercase tracking-wide text-gvn-red"
+            className="text-[10px] font-bold uppercase tracking-[0.16em] text-gvn-red hover:underline"
           >
             {cat}
           </Link>
-          <h3 className="mt-0.5 text-[15px] font-semibold leading-snug">
-            <Link href={href} className="line-clamp-2 hover:text-gvn-red">
+          <h3 className="mt-1 font-serif text-[17px] font-semibold leading-snug text-foreground sm:text-[19px]">
+            <Link href={href} className="line-clamp-3 transition-colors hover:text-gvn-red">
               {article.headline}
             </Link>
           </h3>
-          <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
+          {showSummary && article.summary ? (
+            <p className="mt-1.5 line-clamp-2 text-[13px] leading-relaxed text-muted-foreground">
+              {article.summary}
+            </p>
+          ) : null}
+          <p className="mt-2 flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
+            {showSummary ? (
+              <>
+                <span className="font-medium text-foreground/80">
+                  {authorName(article)}
+                </span>
+                <span aria-hidden>·</span>
+              </>
+            ) : null}
             {when ? (
               <time dateTime={article.publishedAt?.toISOString()}>{when}</time>
             ) : null}
@@ -149,78 +224,83 @@ export function ArticleCard({
 
   if (variant === "compact") {
     return (
-      <article className={cn("group flex gap-3", className)}>
-        <Link
-          href={href}
-          className="gvn-media relative size-16 shrink-0 bg-gvn-navy"
-        >
-          <Image
-            src={image || editorial.skyline}
-            alt={image ? alt : ""}
-            fill
-            className="object-cover"
-            sizes="64px"
-          />
-        </Link>
-        <div className="min-w-0">
-          <h3 className="text-sm font-semibold leading-snug">
-            <Link href={href} className="line-clamp-2 hover:text-gvn-red">
+      <article className={cn("group flex items-start justify-between gap-3.5", className)}>
+        <div className="min-w-0 flex-1">
+          <h3 className="font-serif text-[16px] font-semibold leading-snug text-foreground">
+            <Link href={href} className="line-clamp-3 transition-colors hover:text-gvn-red">
               {article.headline}
             </Link>
           </h3>
           {when ? (
             <time
               dateTime={article.publishedAt?.toISOString()}
-              className="mt-1 block text-xs text-muted-foreground"
+              className="mt-1.5 block text-xs text-muted-foreground"
             >
               {when}
             </time>
           ) : null}
         </div>
+        <Link
+          href={href}
+          className="gvn-media relative h-[68px] w-24 shrink-0 overflow-hidden rounded-sm bg-gvn-navy"
+          tabIndex={-1}
+          aria-hidden="true"
+        >
+          <Image
+            src={image || editorial.skyline}
+            alt={image ? alt : ""}
+            fill
+            className="object-cover transition-transform duration-500 group-hover:scale-[1.05]"
+            sizes="96px"
+          />
+        </Link>
       </article>
     );
   }
 
   return (
-    <article className={cn("group flex flex-col", className)}>
+    <article
+      className={cn(
+        "group flex flex-col rounded-xl border border-border/75 bg-card p-3 shadow-xs sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none",
+        className,
+      )}
+    >
       <Link
         href={href}
-        className="gvn-media relative mb-3 aspect-[16/10] bg-gvn-navy"
+        className="gvn-media relative mb-3 aspect-[16/10] overflow-hidden rounded-lg bg-gvn-navy sm:rounded-sm"
       >
         <Image
           src={image || editorial.skyline}
           alt={image ? alt : ""}
           fill
           className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-          sizes="(max-width: 768px) 100vw, 33vw"
+          sizes="(max-width: 768px) 100vw, 25vw"
           priority={priority}
         />
       </Link>
       <Link
         href={catHref}
-        className="text-xs font-semibold uppercase tracking-wide text-gvn-red"
+        className="text-[10px] font-bold uppercase tracking-[0.16em] text-gvn-red hover:underline"
       >
         {cat}
       </Link>
-      <h3 className="mt-1 font-serif text-xl font-semibold leading-snug">
-        <Link href={href} className="hover:text-gvn-red">
+      <h3 className="mt-1 font-serif text-lg font-semibold leading-snug text-foreground">
+        <Link href={href} className="line-clamp-3 transition-colors hover:text-gvn-red">
           {article.headline}
         </Link>
       </h3>
       {article.summary ? (
-        <p className="mt-2 line-clamp-3 text-sm text-muted-foreground">
+        <p className="mt-2 line-clamp-2 text-[13px] leading-relaxed text-muted-foreground">
           {article.summary}
         </p>
       ) : null}
-      <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-        <span>{authorName(article)}</span>
+      <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
         {when ? (
           <>
-            <span aria-hidden>·</span>
             <time dateTime={article.publishedAt?.toISOString()}>{when}</time>
+            <span aria-hidden>·</span>
           </>
         ) : null}
-        <span aria-hidden>·</span>
         <span>
           {article.readingTimeMinutes} {dict.article.minRead}
         </span>

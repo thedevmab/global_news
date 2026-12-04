@@ -1,11 +1,12 @@
-import type { Metadata } from "next";
-import { Inter, Source_Serif_4, Noto_Sans_Ethiopic } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Poppins, Source_Serif_4, Noto_Sans_Ethiopic } from "next/font/google";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import "./globals.css";
 
-const inter = Inter({
-  variable: "--font-inter",
+const poppins = Poppins({
+  variable: "--font-poppins",
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
   display: "swap",
 });
 
@@ -46,6 +47,15 @@ export const metadata: Metadata = {
   },
 };
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b1730" },
+  ],
+};
+
 export default function RootLayout({
   children,
 }: {
@@ -55,8 +65,12 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${inter.variable} ${sourceSerif.variable} ${notoEthiopic.variable} h-full antialiased`}
+      className={`${poppins.variable} ${sourceSerif.variable} ${notoEthiopic.variable} h-full antialiased`}
     >
+      <head>
+        <link rel="preconnect" href="https://i.ytimg.com" crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href="https://i.ytimg.com" />
+      </head>
       <body className="min-h-full flex flex-col bg-background text-foreground">
         <ThemeProvider>{children}</ThemeProvider>
       </body>

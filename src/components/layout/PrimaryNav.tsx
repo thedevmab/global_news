@@ -35,7 +35,7 @@ export function PrimaryNav({
       className="hidden min-w-0 flex-1 items-center lg:flex"
       aria-label="Primary"
     >
-      <div className="flex min-w-0 items-center gap-0.5 overflow-x-auto">
+      <div className="flex min-w-0 items-center gap-0.5 overflow-x-auto lg:-ml-3">
         <NavAnchor item={home} active={isCurrent(pathname, home.href, true)} />
         {links.map((item) => (
           <NavAnchor
@@ -52,15 +52,56 @@ export function PrimaryNav({
   );
 }
 
+export function MobileCategoryBar({
+  home,
+  links,
+}: {
+  home: NavLinkItem;
+  links: NavLinkItem[];
+}) {
+  const pathname = usePathname() || "/";
+  const allItems = [home, ...links];
+
+  return (
+    <nav
+      aria-label="Mobile sections"
+      className="border-t border-white/10 bg-gvn-deep-navy/95 lg:hidden"
+    >
+      <div className="no-scrollbar mx-auto flex max-w-7xl items-center justify-start gap-1 overflow-x-auto px-4 sm:justify-center">
+        {allItems.map((item, idx) => {
+          const active = isCurrent(pathname, item.href, idx === 0);
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={cn(
+                "relative shrink-0 whitespace-nowrap py-2.5 font-sans text-xs tracking-[0.01em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60",
+                idx === 0 ? "pl-0 pr-3" : "px-2.5",
+                active
+                  ? "font-semibold text-white after:absolute after:bottom-0 after:h-[2px] after:rounded-full after:bg-gvn-red"
+                  : "font-medium text-white/70 hover:text-white",
+                active && (idx === 0 ? "after:left-0 after:right-3" : "after:inset-x-2.5"),
+              )}
+              aria-current={active ? "page" : undefined}
+            >
+              {item.label}
+            </Link>
+          );
+        })}
+      </div>
+    </nav>
+  );
+}
+
 function NavAnchor({ item, active }: { item: NavLinkItem; active: boolean }) {
   return (
     <Link
       href={item.href}
       className={cn(
-        "whitespace-nowrap px-2.5 py-1 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "relative whitespace-nowrap px-3 py-3.5 font-sans text-[13px] tracking-[0.01em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60",
         active
-          ? "text-chrome-foreground"
-          : "text-chrome-foreground/70 hover:text-chrome-foreground",
+          ? "font-semibold text-white after:absolute after:inset-x-3 after:bottom-0 after:h-[2.5px] after:rounded-full after:bg-gvn-red"
+          : "font-medium text-white/75 hover:bg-white/[0.05] hover:text-white",
       )}
       aria-current={active ? "page" : undefined}
     >
@@ -99,7 +140,7 @@ function MoreMenu({
     <div ref={ref} className="relative shrink-0">
       <button
         type="button"
-        className="inline-flex items-center gap-1 whitespace-nowrap px-2.5 py-1 text-sm font-medium text-chrome-foreground/70 hover:text-chrome-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="inline-flex items-center gap-1 whitespace-nowrap px-3 py-3.5 font-sans text-[13px] font-medium tracking-[0.01em] text-white/75 transition-colors hover:bg-white/[0.05] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
         aria-expanded={open}
         aria-haspopup="menu"
         onClick={() => setOpen((value) => !value)}
@@ -113,7 +154,7 @@ function MoreMenu({
       {open ? (
         <div
           role="menu"
-          className="absolute left-0 top-full z-50 mt-2 min-w-48 rounded-md border border-chrome-border bg-chrome py-1 text-chrome-foreground shadow-xl"
+          className="absolute left-0 top-full z-50 mt-1.5 min-w-48 rounded-lg border border-border/80 bg-card/95 p-1.5 text-card-foreground shadow-xl backdrop-blur-md"
         >
           {items.map((item) => (
             <Link
@@ -122,7 +163,7 @@ function MoreMenu({
               role="menuitem"
               aria-label={item.icon ? item.label : undefined}
               className={cn(
-                "px-3 py-2 text-sm text-chrome-foreground/90 hover:bg-chrome-muted hover:text-chrome-foreground",
+                "rounded-md px-3 py-2 font-sans text-[13px] font-medium text-foreground/85 transition-colors hover:bg-muted hover:text-foreground",
                 item.icon === "youtube"
                   ? "flex items-center gap-2"
                   : "block",
@@ -131,8 +172,8 @@ function MoreMenu({
             >
               {item.icon === "youtube" ? (
                 <>
-                  <Youtube className="h-4 w-4 shrink-0" aria-hidden />
-                  <span className="sr-only">{item.label}</span>
+                  <Youtube className="h-4 w-4 shrink-0 text-gvn-red" aria-hidden />
+                  <span>{item.label}</span>
                 </>
               ) : (
                 item.label

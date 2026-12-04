@@ -5,31 +5,13 @@ const MAINT_TTL_MS = 30_000;
 let maint = { value: false, at: 0 };
 
 const isProd = process.env.NODE_ENV === "production";
+const isDev = process.env.NODE_ENV === "development";
+const devEval = isDev ? " 'unsafe-eval'" : "";
 
-/** Fixed CSP for cacheable public HTML (no per-request nonce). */
-const PUBLIC_CSP = [
-  "default-src 'self'",
-  "script-src 'self' 'unsafe-inline'",
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' blob: data: https:",
-  "font-src 'self' data:",
-  "connect-src 'self' https:",
-  "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com",
-  "object-src 'none'",
-  "base-uri 'self'",
-  "form-action 'self'",
-  "frame-ancestors 'none'",
-  ...(isProd ? ["upgrade-insecure-requests"] : []),
-]
-  .join("; ")
-  .replace(/\s{2,}/g, " ")
-  .trim();
-
-function buildNonceCsp(nonce: string): string {
-  const isDev = process.env.NODE_ENV === "development";
+function buildCsp(scriptSrc: string): string {
   return [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""}`,
+    `script-src ${scriptSrc}${devEval}`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' blob: data: https:",
     "font-src 'self' data:",
@@ -44,6 +26,13 @@ function buildNonceCsp(nonce: string): string {
     .join("; ")
     .replace(/\s{2,}/g, " ")
     .trim();
+}
+
+/** Fixed CSP for cacheable public HTML (no per-request nonce). */
+const PUBLIC_CSP = buildCsp("'self' 'unsafe-inline'");
+
+function buildNonceCsp(nonce: string): string {
+  return buildCsp(`'self' 'nonce-${nonce}' 'strict-dynamic'`);
 }
 
 function hasSessionCookie(request: NextRequest): boolean {
@@ -172,6 +161,6 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|brand/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    "/((?!_next/static|_next/image|api/media/|favicon.ico|brand/|audio/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif|ico|wav|woff2)$).*)",
   ],
 };
