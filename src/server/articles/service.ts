@@ -378,10 +378,14 @@ export async function listArticles(
       orderBy: { updatedAt: "desc" },
       skip: (page - 1) * pageSize,
       take: pageSize,
-      include: {
+      select: {
+        id: true,
+        headline: true,
+        status: true,
+        updatedAt: true,
+        viewCount: true,
         category: { select: { id: true, nameEn: true, slug: true } },
         author: { select: { id: true, name: true, email: true } },
-        tags: { include: { tag: true } },
       },
     }),
   ]);

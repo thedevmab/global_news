@@ -20,6 +20,42 @@ import {
 export { shouldTouchSession, TOUCH_INTERVAL_MS };
 
 const SESSION_INACTIVITY_MS = 8 * 60 * 60 * 1000;
+const SESSION_VERIFY_CACHE_MS = 10_000;
+
+type CachedSessionUser = {
+  id: string;
+  email: string;
+  name: string;
+  role: Role;
+  status: UserStatus;
+  sessionId: string;
+  expiresAtMs: number;
+  lastActiveAtMs: number;
+  cachedAt: number;
+};
+
+const sessionCache = new Map<string, CachedSessionUser>();
+
+function getCachedSession(sessionId: string, now: number): CachedSessionUser | null {
+  const entry = sessionCache.get(sessionId);
+  if (!entry) return null;
+  if (
+    now - entry.cachedAt > SESSION_VERIFY_CACHE_MS ||
+    entry.expiresAtMs < now ||
+    now - entry.lastActiveAtMs > SESSION_INACTIVITY_MS
+  ) {
+    sessionCache.delete(sessionId);
+    return null;
+  }
+  return entry;
+}
+
+function setCachedSession(entry: CachedSessionUser) {
+  if (sessionCache.size > 500) {
+    sessionCache.clear();
+  }
+  sessionCache.set(entry.sessionId, entry);
+}
 
 declare module "next-auth" {
   interface Session {
@@ -128,6 +164,18 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         return {};
       }
 
+      const now = Date.now();
+      const cached = getCachedSession(token.sessionId, now);
+      if (cached && !shouldTouchSession(new Date(cached.lastActiveAtMs), now)) {
+        token.id = cached.id;
+        token.email = cached.email;
+        token.name = cached.name;
+        token.role = cached.role;
+        token.status = cached.status;
+        token.sessionId = cached.sessionId;
+        return token;
+      }
+
       const session = await prisma.session.findUnique({
         where: { id: token.sessionId },
         include: {
@@ -147,22 +195,26 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (
         !session ||
         session.revokedAt ||
-        session.expiresAt < new Date() ||
+        session.expiresAt.getTime() < now ||
         session.user.deletedAt ||
         session.user.status === "SUSPENDED"
       ) {
+        sessionCache.delete(token.sessionId);
         return {};
       }
 
-      const now = Date.now();
       const inactiveMs = now - session.lastActiveAt.getTime();
       if (inactiveMs > SESSION_INACTIVITY_MS) {
+        sessionCache.delete(token.sessionId);
         await prisma.session.update({
           where: { id: session.id },
           data: { revokedAt: new Date() },
         });
         return {};
       }
+
+      let effectiveLastActiveMs = session.lastActiveAt.getTime();
+      let effectiveExpiresAtMs = session.expiresAt.getTime();
 
       if (shouldTouchSession(session.lastActiveAt, now)) {
         const touchBefore = new Date(now - TOUCH_INTERVAL_MS);
@@ -176,7 +228,21 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             expiresAt: new Date(now + SESSION_INACTIVITY_MS),
           },
         });
+        effectiveLastActiveMs = now;
+        effectiveExpiresAtMs = now + SESSION_INACTIVITY_MS;
       }
+
+      setCachedSession({
+        id: session.user.id,
+        email: session.user.email,
+        name: session.user.name,
+        role: session.user.role,
+        status: session.user.status,
+        sessionId: session.id,
+        expiresAtMs: effectiveExpiresAtMs,
+        lastActiveAtMs: effectiveLastActiveMs,
+        cachedAt: now,
+      });
 
       token.id = session.user.id;
       token.email = session.user.email;
@@ -213,6 +279,7 @@ export const getCurrentUser = cache(async () => {
 export async function revokeCurrentSession() {
   const session = await auth();
   if (session?.user?.sessionId) {
+    sessionCache.delete(session.user.sessionId);
     await prisma.session.update({
       where: { id: session.user.sessionId },
       data: { revokedAt: new Date() },
@@ -221,6 +288,9 @@ export async function revokeCurrentSession() {
 }
 
 export async function revokeAllUserSessions(userId: string) {
+  for (const [sid, entry] of sessionCache.entries()) {
+    if (entry.id === userId) sessionCache.delete(sid);
+  }
   await prisma.session.updateMany({
     where: { userId, revokedAt: null },
     data: { revokedAt: new Date() },
