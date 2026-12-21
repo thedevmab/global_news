@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { format } from "date-fns";
 import {
   ArrowRight,
   FileText,
@@ -19,6 +18,13 @@ import { localePath, type Locale } from "@/i18n";
 import { sanitizeSearchHighlight } from "@/lib/security/html";
 import { cn } from "@/lib/utils";
 import type { SearchHit } from "@/server/search/query";
+
+const searchDateFormatter = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+  timeZone: "UTC",
+});
 
 const POPULAR_TOPICS = [
   { slug: "politics", labelEn: "Politics", labelAm: "ፖለቲካ" },
@@ -243,7 +249,7 @@ export default function SearchModal({
                       ? item.categoryNameAm
                       : item.categoryNameEn;
                   const date = item.publishedAt
-                    ? format(new Date(item.publishedAt), "MMM d, yyyy")
+                    ? searchDateFormatter.format(new Date(item.publishedAt))
                     : null;
 
                   return (

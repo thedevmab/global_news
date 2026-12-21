@@ -2,10 +2,13 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { format } from "date-fns";
 import { Radio, Trash2 } from "lucide-react";
 import {
+  breakingClearAllAction,
   breakingCreateAction,
   breakingDeleteAction,
+  breakingUnflagArticleAction,
   breakingUpdateAction,
 } from "@/server/admin/actions";
 import { Badge } from "@/components/ui/badge";
@@ -33,14 +36,21 @@ export type BreakingArticleOption = {
   headline: string;
 };
 
+export type FlaggedBreakingArticleRow = {
+  id: string;
+  headline: string;
+  breakingExpiresAt: string | null;
+  publishedAt: string | null;
+};
+
 export function BreakingManager({
   items,
   articles,
-  flaggedCount,
+  flaggedArticles,
 }: {
   items: BreakingItemRow[];
   articles: BreakingArticleOption[];
-  flaggedCount: number;
+  flaggedArticles: FlaggedBreakingArticleRow[];
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -50,6 +60,8 @@ export function BreakingManager({
   const [expiresAt, setExpiresAt] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+
+  const hasAnyTickerItems = items.length > 0 || flaggedArticles.length > 0;
 
   function addItem(e: React.FormEvent) {
     e.preventDefault();
@@ -121,7 +133,42 @@ export function BreakingManager({
         setError(result.error);
         return;
       }
-      setMessage("Breaking ticker item removed.");
+      setMessage("Breaking ticker item removed from the ticker.");
+      router.refresh();
+    });
+  }
+
+  function unflagArticle(article: FlaggedBreakingArticleRow) {
+    setError(null);
+    setMessage(null);
+    startTransition(async () => {
+      const result = await breakingUnflagArticleAction(article.id);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      setMessage("Removed article from the breaking-news ticker.");
+      router.refresh();
+    });
+  }
+
+  function clearAll() {
+    if (
+      !window.confirm(
+        "Remove all curated and article-flagged items from the breaking-news ticker?",
+      )
+    ) {
+      return;
+    }
+    setError(null);
+    setMessage(null);
+    startTransition(async () => {
+      const result = await breakingClearAllAction();
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      setMessage("Cleared all items from the breaking-news ticker.");
       router.refresh();
     });
   }
@@ -132,11 +179,23 @@ export function BreakingManager({
         <div>
           <h1 className="font-serif text-2xl font-semibold">Breaking news</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Manage curated items in the public breaking-news ticker. Articles marked
-            &ldquo;Breaking&rdquo; in the editor ({flaggedCount} currently live)
-            automatically supplement this list.
+            Manage items shown in the public breaking-news ticker. Remove
+            curated items or articles marked &ldquo;Breaking&rdquo; below to
+            clear them from the ticker.
           </p>
         </div>
+        {hasAnyTickerItems ? (
+          <Button
+            type="button"
+            variant="destructive"
+            size="sm"
+            disabled={pending}
+            onClick={clearAll}
+          >
+            <Trash2 className="mr-1.5 h-3.5 w-3.5" aria-hidden />
+            Clear entire ticker
+          </Button>
+        ) : null}
       </div>
 
       {error ? (
@@ -148,7 +207,7 @@ export function BreakingManager({
         </p>
       ) : null}
       {message ? (
-        <p className="text-sm text-muted-foreground" role="status">
+        <p className="text-sm text-emerald-700 dark:text-emerald-400" role="status">
           {message}
         </p>
       ) : null}
@@ -229,8 +288,7 @@ export function BreakingManager({
 
         {items.length === 0 ? (
           <p className="rounded-md border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">
-            No curated breaking-news items yet. Add one above or mark any published
-            article as Breaking in the article editor.
+            No curated breaking-news items in queue.
           </p>
         ) : (
           <ul className="divide-y divide-border rounded-md border border-border bg-background">
@@ -275,7 +333,7 @@ export function BreakingManager({
                     ) : null}
                   </div>
 
-                  <div className="flex shrink-0 items-center gap-2">
+                  <div className="flex shrink-0 flex-wrap items-center gap-2">
                     <Button
                       type="button"
                       size="sm"
@@ -317,6 +375,58 @@ export function BreakingManager({
                 </li>
               );
             })}
+          </ul>
+        )}
+      </section>
+
+      <section className="space-y-3">
+        <div>
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+            Articles marked &ldquo;Breaking&rdquo; ({flaggedArticles.length})
+          </h2>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            These articles also appear in the public ticker because their
+            &ldquo;Breaking&rdquo; checkbox is enabled. Click Remove to take
+            them off the ticker.
+          </p>
+        </div>
+
+        {flaggedArticles.length === 0 ? (
+          <p className="rounded-md border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">
+            No articles are currently flagged as Breaking.
+          </p>
+        ) : (
+          <ul className="divide-y divide-border rounded-md border border-border bg-background">
+            {flaggedArticles.map((article) => (
+              <li
+                key={article.id}
+                className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
+              >
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge variant="accent">Live</Badge>
+                    <p className="truncate text-sm font-medium">
+                      {article.headline}
+                    </p>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    {article.breakingExpiresAt
+                      ? `Expires ${format(new Date(article.breakingExpiresAt), "MMM d, yyyy HH:mm")}`
+                      : "No expiry set"}
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="destructive"
+                  disabled={pending}
+                  onClick={() => unflagArticle(article)}
+                >
+                  <Trash2 className="mr-1 h-3.5 w-3.5" aria-hidden />
+                  Remove
+                </Button>
+              </li>
+            ))}
           </ul>
         )}
       </section>

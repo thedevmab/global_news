@@ -1,19 +1,11 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { useEditor, EditorContent } from "@tiptap/react";
-import StarterKit from "@tiptap/starter-kit";
-import Link from "@tiptap/extension-link";
-import Image from "@tiptap/extension-image";
-import Placeholder from "@tiptap/extension-placeholder";
-import { Table } from "@tiptap/extension-table";
-import { TableRow } from "@tiptap/extension-table-row";
-import { TableCell } from "@tiptap/extension-table-cell";
-import { TableHeader } from "@tiptap/extension-table-header";
-import Youtube from "@tiptap/extension-youtube";
+import { Plus, Search, X } from "lucide-react";
 import { ContentLanguage, type ArticleStatus } from "@prisma/client";
-import { uploadMediaFile } from "@/lib/admin-media-client";
 import { EMPTY_DOC, extractTipTapText } from "@/lib/tiptap-text";
+import { slugify } from "@/lib/utils";
 import {
   autosaveArticleAction,
   createArticleAction,
@@ -21,6 +13,7 @@ import {
   transitionArticleAction,
   updateArticleAction,
 } from "@/server/articles/actions";
+import { tagCreateAction } from "@/server/admin/actions";
 import { FeaturedImagePicker } from "@/components/editor/FeaturedImagePicker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,6 +21,37 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { useRouter } from "next/navigation";
+
+const TipTapBodyEditor = dynamic(
+  () =>
+    import("@/components/editor/TipTapBodyEditor").then((m) => ({
+      default: m.TipTapBodyEditor,
+    })),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="min-h-[416px] rounded-md border border-border bg-background">
+        <div className="flex flex-wrap gap-1 border-b border-border bg-muted/40 p-2">
+          {["B", "I", "H2", "H3", "Quote", "List", "Link", "Images", "YouTube", "Table"].map(
+            (label) => (
+              <span
+                key={label}
+                className="inline-flex min-h-10 min-w-10 items-center justify-center rounded border border-border bg-background px-2 py-1 text-xs font-semibold text-muted-foreground"
+              >
+                {label}
+              </span>
+            ),
+          )}
+        </div>
+        <div className="space-y-3 p-4">
+          <div className="h-4 w-3/4 animate-pulse rounded bg-muted" />
+          <div className="h-4 w-full animate-pulse rounded bg-muted" />
+          <div className="h-4 w-1/2 animate-pulse rounded bg-muted" />
+        </div>
+      </div>
+    ),
+  },
+);
 
 type Option = { id: string; label: string };
 
@@ -56,6 +80,7 @@ export type ArticleEditorProps = {
   tags: Option[];
   canPublish?: boolean;
   canManageBreaking?: boolean;
+  canManageTags?: boolean;
 };
 
 export function ArticleEditor({
@@ -63,16 +88,29 @@ export function ArticleEditor({
   articleId,
   initial,
   categories,
-  tags,
+  tags: initialTags,
   canPublish,
   canManageBreaking,
+  canManageTags = false,
 }: ArticleEditorProps) {
   const router = useRouter();
   const [headline, setHeadline] = useState(initial?.headline ?? "");
+  const [bodyJson, setBodyJson] = useState<unknown>(initial?.body ?? EMPTY_DOC);
   const [categoryId, setCategoryId] = useState(
     initial?.categoryId ?? categories[0]?.id ?? "",
   );
+  const [createdTags, setCreatedTags] = useState<Option[]>([]);
+  const availableTags = useMemo(() => {
+    const map = new Map<string, Option>();
+    for (const t of initialTags) map.set(t.id, t);
+    for (const t of createdTags) map.set(t.id, t);
+    return Array.from(map.values()).sort((a, b) =>
+      a.label.localeCompare(b.label),
+    );
+  }, [initialTags, createdTags]);
   const [tagIds, setTagIds] = useState<string[]>(initial?.tagIds ?? []);
+  const [tagQuery, setTagQuery] = useState("");
+  const [creatingTag, setCreatingTag] = useState(false);
   const [language, setLanguage] = useState<ContentLanguage>(
     initial?.language ?? ContentLanguage.en,
   );
@@ -86,8 +124,6 @@ export function ArticleEditor({
   const [featuredMediaUrl, setFeaturedMediaUrl] = useState(
     initial?.featuredMediaUrl ?? null,
   );
-  const imageFileRef = useRef<HTMLInputElement>(null);
-  const [imageUploading, setImageUploading] = useState(false);
   const [isFeatured, setIsFeatured] = useState(initial?.isFeatured ?? false);
   const [isBreaking, setIsBreaking] = useState(initial?.isBreaking ?? false);
   const [breakingExpiresAt, setBreakingExpiresAt] = useState(
@@ -111,26 +147,6 @@ export function ArticleEditor({
   const [pending, startTransition] = useTransition();
   const dirtyRef = useRef(false);
 
-  const editor = useEditor({
-    extensions: [
-      StarterKit.configure({ link: false }),
-      Link.configure({ openOnClick: false }),
-      Image,
-      Placeholder.configure({ placeholder: "Write the story…" }),
-      Table.configure({ resizable: true }),
-      TableRow,
-      TableHeader,
-      TableCell,
-      Youtube.configure({ width: 640, height: 360 }),
-    ],
-    content: (initial?.body as object) || EMPTY_DOC,
-    immediatelyRender: false,
-    onUpdate: () => {
-      dirtyRef.current = true;
-      setDirty(true);
-    },
-  });
-
   useEffect(() => {
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
       if (dirtyRef.current) {
@@ -145,7 +161,7 @@ export function ArticleEditor({
   const payload = useCallback(() => {
     return {
       headline,
-      body: editor?.getJSON() ?? EMPTY_DOC,
+      body: bodyJson ?? EMPTY_DOC,
       categoryId: categoryId || undefined,
       tagIds,
       language,
@@ -163,7 +179,7 @@ export function ArticleEditor({
     };
   }, [
     headline,
-    editor,
+    bodyJson,
     categoryId,
     tagIds,
     language,
@@ -182,7 +198,7 @@ export function ArticleEditor({
     if (headline.trim().length < 3) {
       return "Headline is required (min 3 characters)";
     }
-    const bodyText = extractTipTapText(editor?.getJSON() ?? EMPTY_DOC);
+    const bodyText = extractTipTapText(bodyJson ?? EMPTY_DOC);
     if (bodyText.length < 3) {
       return "Article body is required";
     }
@@ -210,10 +226,18 @@ export function ArticleEditor({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- validate uses live state via closure
   }, [mode, articleId, payload]);
 
-  const markDirty = () => {
+  const markDirty = useCallback(() => {
     dirtyRef.current = true;
     setDirty(true);
-  };
+  }, []);
+
+  const handleBodyChange = useCallback(
+    (json: unknown) => {
+      setBodyJson(json);
+      markDirty();
+    },
+    [markDirty],
+  );
 
   function save() {
     setError(null);
@@ -285,84 +309,47 @@ export function ArticleEditor({
     else setError(result.error);
   }
 
-  async function insertBodyImage(file: File | null) {
-    if (!file || !editor) return;
-    setImageUploading(true);
+  const selectedTagOptions = useMemo(
+    () => availableTags.filter((t) => tagIds.includes(t.id)),
+    [availableTags, tagIds],
+  );
+
+  const filteredTags = useMemo(() => {
+    const q = tagQuery.trim().toLowerCase();
+    if (!q) return availableTags;
+    return availableTags.filter((t) => t.label.toLowerCase().includes(q));
+  }, [availableTags, tagQuery]);
+
+  const trimmedQuery = tagQuery.trim();
+  const canCreateInlineTag =
+    canManageTags &&
+    trimmedQuery.length >= 2 &&
+    !availableTags.some(
+      (t) => t.label.toLowerCase() === trimmedQuery.toLowerCase(),
+    );
+
+  async function handleQuickCreateTag() {
+    if (!canCreateInlineTag || creatingTag) return;
+    setCreatingTag(true);
     setError(null);
     try {
-      const media = await uploadMediaFile(file);
-      editor
-        .chain()
-        .focus()
-        .setImage({ src: media.url, alt: media.altText || undefined })
-        .run();
-      dirtyRef.current = true;
-      setDirty(true);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Image upload failed");
+      const result = await tagCreateAction({
+        name: trimmedQuery,
+        slug: slugify(trimmedQuery),
+      });
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      const created = result.data;
+      setCreatedTags((prev) => [...prev, { id: created.id, label: created.name }]);
+      setTagIds((prev) => (prev.includes(created.id) ? prev : [...prev, created.id]));
+      setTagQuery("");
+      markDirty();
     } finally {
-      setImageUploading(false);
-      if (imageFileRef.current) imageFileRef.current.value = "";
+      setCreatingTag(false);
     }
   }
-
-  const toolbar = useMemo(
-    () => (
-      <div className="flex flex-wrap gap-1 border-b border-border bg-muted/40 p-2">
-        {[
-          { label: "B", action: () => editor?.chain().focus().toggleBold().run() },
-          { label: "I", action: () => editor?.chain().focus().toggleItalic().run() },
-          { label: "H2", action: () => editor?.chain().focus().toggleHeading({ level: 2 }).run() },
-          { label: "H3", action: () => editor?.chain().focus().toggleHeading({ level: 3 }).run() },
-          { label: "Quote", action: () => editor?.chain().focus().toggleBlockquote().run() },
-          { label: "List", action: () => editor?.chain().focus().toggleBulletList().run() },
-          {
-            label: "Link",
-            action: () => {
-              const url = window.prompt("URL");
-              if (!url) return;
-              editor?.chain().focus().setLink({ href: url }).run();
-            },
-          },
-          {
-            label: imageUploading ? "…" : "Image",
-            action: () => {
-              if (imageUploading) return;
-              imageFileRef.current?.click();
-            },
-          },
-          {
-            label: "YouTube",
-            action: () => {
-              const url = window.prompt("YouTube URL");
-              if (!url) return;
-              editor?.chain().focus().setYoutubeVideo({ src: url }).run();
-            },
-          },
-          {
-            label: "Table",
-            action: () =>
-              editor
-                ?.chain()
-                .focus()
-                .insertTable({ rows: 3, cols: 3, withHeaderRow: true })
-                .run(),
-          },
-        ].map((btn) => (
-          <button
-            key={btn.label}
-            type="button"
-            className="inline-flex min-h-10 min-w-10 items-center justify-center rounded border border-border bg-background px-2 py-1 text-xs font-semibold hover:bg-muted disabled:opacity-50"
-            onClick={btn.action}
-            disabled={btn.label === "…" || (btn.label === "Image" && imageUploading)}
-          >
-            {btn.label}
-          </button>
-        ))}
-      </div>
-    ),
-    [editor, imageUploading],
-  );
 
   return (
     <div className="space-y-6">
@@ -463,7 +450,7 @@ export function ArticleEditor({
       </div>
 
       {error ? (
-        <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
+        <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-300" role="alert">
           {error}
         </p>
       ) : null}
@@ -471,8 +458,8 @@ export function ArticleEditor({
         <p className="text-xs text-muted-foreground">{saveMsg}</p>
       ) : null}
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="space-y-4">
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="min-w-0 space-y-4">
           <div className="space-y-2">
             <Label htmlFor="headline">
               Headline <span className="text-gvn-red">*</span>
@@ -484,6 +471,7 @@ export function ArticleEditor({
                 setHeadline(e.target.value);
                 markDirty();
               }}
+              placeholder="Enter article headline…"
               required
             />
           </div>
@@ -491,120 +479,177 @@ export function ArticleEditor({
             <Label>
               Body <span className="text-gvn-red">*</span>
             </Label>
-            <div className="min-w-0 overflow-x-auto rounded-md border border-border bg-background">
-              <input
-                ref={imageFileRef}
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                className="hidden"
-                onChange={(e) => void insertBodyImage(e.target.files?.[0] ?? null)}
-              />
-              {toolbar}
-              <EditorContent
-                editor={editor}
-                className="prose-article min-h-[360px] min-w-0 px-4 py-3 focus-within:outline-none [&_.tiptap]:min-h-[340px] [&_.tiptap]:outline-none"
-              />
-            </div>
+            <TipTapBodyEditor
+              initialContent={initial?.body ?? EMPTY_DOC}
+              onChangeJson={handleBodyChange}
+              onError={setError}
+            />
           </div>
         </div>
 
-        <aside className="space-y-4 border border-border bg-background p-4">
-          <FeaturedImagePicker
-            value={featuredMediaId}
-            previewUrl={featuredMediaUrl}
-            onChange={(next) => {
-              setFeaturedMediaId(next?.id ?? "");
-              setFeaturedMediaUrl(next?.url ?? null);
-              markDirty();
-            }}
-          />
-          <p className="text-xs text-muted-foreground">
-            Featured image is required. Slug is generated automatically from the
-            headline.
-          </p>
-          <div className="space-y-2">
-            <Label htmlFor="category">Category</Label>
-            <select
-              id="category"
-              className="flex h-10 w-full rounded-md border border-border bg-background px-3 text-sm"
-              value={categoryId}
-              onChange={(e) => {
-                setCategoryId(e.target.value);
-                markDirty();
-              }}
-            >
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="space-y-2">
-            <Label>Tags</Label>
-            <div className="max-h-40 space-y-1 overflow-y-auto rounded border border-border p-2">
-              {tags.map((t) => {
-                const checked = tagIds.includes(t.id);
-                return (
-                  <label key={t.id} className="flex items-center gap-2 text-sm">
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={() => {
-                        setTagIds((prev) =>
-                          checked
-                            ? prev.filter((id) => id !== t.id)
-                            : [...prev, t.id],
-                        );
-                        markDirty();
-                      }}
-                    />
-                    {t.label}
-                  </label>
-                );
-              })}
+        <aside className="space-y-5 rounded-md border border-border bg-background p-4">
+          <section className="space-y-3">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              Publishing details
+            </h2>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
+              <div className="space-y-1.5">
+                <Label htmlFor="category">Category</Label>
+                <select
+                  id="category"
+                  className="flex h-10 w-full rounded-md border border-border bg-background px-3 text-sm"
+                  value={categoryId}
+                  onChange={(e) => {
+                    setCategoryId(e.target.value);
+                    markDirty();
+                  }}
+                >
+                  {categories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="language">Language</Label>
+                <select
+                  id="language"
+                  className="flex h-10 w-full rounded-md border border-border bg-background px-3 text-sm"
+                  value={language}
+                  onChange={(e) => {
+                    setLanguage(e.target.value as ContentLanguage);
+                    markDirty();
+                  }}
+                >
+                  <option value="en">English</option>
+                  <option value="am">Amharic</option>
+                </select>
+              </div>
             </div>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="language">Language</Label>
-            <select
-              id="language"
-              className="flex h-10 w-full rounded-md border border-border bg-background px-3 text-sm"
-              value={language}
-              onChange={(e) => {
-                setLanguage(e.target.value as ContentLanguage);
-                markDirty();
-              }}
-            >
-              <option value="en">English</option>
-              <option value="am">Amharic</option>
-            </select>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="seoTitle">SEO title</Label>
-            <Input
-              id="seoTitle"
-              maxLength={70}
-              value={seoTitle}
-              onChange={(e) => {
-                setSeoTitle(e.target.value);
+
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <Label htmlFor="article-tag-search">Tags</Label>
+                <span className="text-[11px] text-muted-foreground">
+                  {tagIds.length} selected
+                </span>
+              </div>
+
+              {selectedTagOptions.length > 0 ? (
+                <div className="flex flex-wrap gap-1.5">
+                  {selectedTagOptions.map((t) => (
+                    <span
+                      key={t.id}
+                      className="inline-flex items-center gap-1 rounded-full border border-gvn-navy/20 bg-gvn-navy/10 px-2.5 py-0.5 text-xs font-medium text-foreground dark:border-white/20 dark:bg-white/10"
+                    >
+                      #{t.label}
+                      <button
+                        type="button"
+                        aria-label={`Remove ${t.label}`}
+                        className="rounded-full p-0.5 text-muted-foreground hover:bg-background hover:text-foreground"
+                        onClick={() => {
+                          setTagIds((prev) => prev.filter((id) => id !== t.id));
+                          markDirty();
+                        }}
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              ) : null}
+
+              <div className="relative">
+                <Search
+                  className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground"
+                  aria-hidden
+                />
+                <Input
+                  id="article-tag-search"
+                  value={tagQuery}
+                  onChange={(e) => setTagQuery(e.target.value)}
+                  placeholder={
+                    canManageTags ? "Search or add a tag…" : "Search tags…"
+                  }
+                  className="h-9 pl-8 text-xs"
+                />
+              </div>
+
+              {canCreateInlineTag ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="h-8 w-full justify-start gap-1.5 text-xs"
+                  disabled={creatingTag}
+                  onClick={() => void handleQuickCreateTag()}
+                >
+                  <Plus className="h-3.5 w-3.5" aria-hidden />
+                  {creatingTag
+                    ? "Adding tag…"
+                    : `Create & select "${trimmedQuery}"`}
+                </Button>
+              ) : null}
+
+              <div className="max-h-36 space-y-1 overflow-y-auto rounded-md border border-border bg-muted/20 p-2">
+                {filteredTags.length === 0 ? (
+                  <p className="py-2 text-center text-xs text-muted-foreground">
+                    {availableTags.length === 0
+                      ? canManageTags
+                        ? "No tags yet. Type a name above to add one."
+                        : "No tags available yet."
+                      : "No tags match your search."}
+                  </p>
+                ) : (
+                  filteredTags.map((t) => {
+                    const checked = tagIds.includes(t.id);
+                    return (
+                      <label
+                        key={t.id}
+                        className="flex cursor-pointer items-center gap-2 rounded px-1.5 py-1 text-xs hover:bg-muted/60"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => {
+                            setTagIds((prev) =>
+                              checked
+                                ? prev.filter((id) => id !== t.id)
+                                : [...prev, t.id],
+                            );
+                            markDirty();
+                          }}
+                        />
+                        <span className="truncate">{t.label}</span>
+                      </label>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+          </section>
+
+          <section className="space-y-2 border-t border-border pt-4">
+            <FeaturedImagePicker
+              value={featuredMediaId}
+              previewUrl={featuredMediaUrl}
+              onChange={(next) => {
+                setFeaturedMediaId(next?.id ?? "");
+                setFeaturedMediaUrl(next?.url ?? null);
                 markDirty();
               }}
             />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="seoDescription">SEO description</Label>
-            <Textarea
-              id="seoDescription"
-              maxLength={160}
-              value={seoDescription}
-              onChange={(e) => {
-                setSeoDescription(e.target.value);
-                markDirty();
-              }}
-            />
-          </div>
-          <div className="space-y-2 border-t border-border pt-3">
+            <p className="text-xs text-muted-foreground">
+              Featured image is required. Slug is generated automatically from the
+              headline.
+            </p>
+          </section>
+
+          <section className="space-y-2 border-t border-border pt-4">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              Placement &amp; visibility
+            </h2>
             <label className="flex items-center gap-2 text-sm">
               <input
                 type="checkbox"
@@ -627,7 +672,7 @@ export function ArticleEditor({
                       markDirty();
                     }}
                   />
-                  Breaking
+                  Breaking news ticker
                 </label>
                 {isBreaking ? (
                   <Input
@@ -663,21 +708,51 @@ export function ArticleEditor({
               />
               Hide from homepage
             </label>
-          </div>
-          {canPublish ? (
-            <div className="space-y-2 border-t border-border pt-3">
-              <Label htmlFor="scheduledAt">Schedule</Label>
+            {canPublish ? (
+              <div className="space-y-1.5 pt-2">
+                <Label htmlFor="scheduledAt">Schedule publish</Label>
+                <Input
+                  id="scheduledAt"
+                  type="datetime-local"
+                  value={scheduledAt}
+                  onChange={(e) => {
+                    setScheduledAt(e.target.value);
+                    markDirty();
+                  }}
+                />
+              </div>
+            ) : null}
+          </section>
+
+          <section className="space-y-3 border-t border-border pt-4">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              SEO (Optional)
+            </h2>
+            <div className="space-y-1.5">
+              <Label htmlFor="seoTitle">SEO title</Label>
               <Input
-                id="scheduledAt"
-                type="datetime-local"
-                value={scheduledAt}
+                id="seoTitle"
+                maxLength={70}
+                value={seoTitle}
                 onChange={(e) => {
-                  setScheduledAt(e.target.value);
+                  setSeoTitle(e.target.value);
                   markDirty();
                 }}
               />
             </div>
-          ) : null}
+            <div className="space-y-1.5">
+              <Label htmlFor="seoDescription">SEO description</Label>
+              <Textarea
+                id="seoDescription"
+                maxLength={160}
+                value={seoDescription}
+                onChange={(e) => {
+                  setSeoDescription(e.target.value);
+                  markDirty();
+                }}
+              />
+            </div>
+          </section>
         </aside>
       </div>
     </div>

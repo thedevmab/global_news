@@ -104,7 +104,10 @@ function ClockTime() {
       }
       if (mq.matches) {
         tick();
-        id = window.setInterval(tick, 1000);
+        const startTimer = window.setTimeout(() => {
+          id = window.setInterval(tick, 1000);
+        }, 1200);
+        return () => window.clearTimeout(startTimer);
       }
     };
     syncTimer();

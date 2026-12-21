@@ -42,6 +42,9 @@ export async function updateArticleAction(
     const article = await updateArticle(user, id, input);
     revalidatePath("/admin/articles");
     revalidatePath(`/admin/articles/${id}/edit`);
+    if (article.status === "PUBLISHED") {
+      revalidatePublicHome();
+    }
     return ok({ id: article.id, updatedAt: article.updatedAt.toISOString() });
   } catch (err) {
     return toActionError(err);
@@ -64,6 +67,10 @@ export async function autosaveArticleAction(
 function revalidatePublicHome() {
   revalidatePath("/");
   revalidatePath("/am");
+  revalidatePath("/[category]", "page");
+  revalidatePath("/[category]/[slug]", "page");
+  revalidatePath("/am/[category]", "page");
+  revalidatePath("/am/[category]/[slug]", "page");
 }
 
 export async function transitionArticleAction(

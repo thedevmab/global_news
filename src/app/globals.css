@@ -8,7 +8,7 @@
   --gvn-white: #ffffff;
   --gvn-light-gray: #f3f5f8;
   --gvn-text: #263449;
-  --gvn-text-secondary: #718096;
+  --gvn-text-secondary: #596577;
   --gvn-border: #e2e8f0;
   --gvn-success: #2f855a;
   --gvn-warning: #c05621;
@@ -176,6 +176,7 @@ body {
 .prose-article img {
   max-width: 100%;
   height: auto;
+  margin: 1rem 0;
   border-radius: var(--radius);
 }
 
@@ -233,7 +234,7 @@ body {
 }
 
 .animate-gvn-ticker {
-  animation: gvn-ticker 40s linear infinite;
+  animation: gvn-ticker 22s linear infinite;
 }
 
 @keyframes gvn-hero-kenburns {

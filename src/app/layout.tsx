@@ -13,12 +13,15 @@ const poppins = Poppins({
 const sourceSerif = Source_Serif_4({
   variable: "--font-source-serif",
   subsets: ["latin"],
+  weight: ["400", "600", "700"],
   display: "swap",
 });
 
 const notoEthiopic = Noto_Sans_Ethiopic({
   variable: "--font-noto-ethiopic",
   subsets: ["ethiopic"],
+  weight: ["400", "600", "700"],
+  preload: false,
   display: "swap",
 });
 

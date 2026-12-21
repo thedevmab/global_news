@@ -18,6 +18,7 @@ export function AdminSidebar({
   onNavigate,
   closeButtonRef,
   titleId,
+  unreadMessages = 0,
 }: {
   role: Role;
   collapsed: boolean;
@@ -26,6 +27,7 @@ export function AdminSidebar({
   onNavigate?: () => void;
   closeButtonRef?: Ref<HTMLButtonElement>;
   titleId?: string;
+  unreadMessages?: number;
 }) {
   const pathname = usePathname();
   const items = ADMIN_NAV.filter((item) =>
@@ -110,7 +112,7 @@ export function AdminSidebar({
               title={item.label}
               onClick={onNavigate}
               className={cn(
-                "flex min-h-11 items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors",
+                "relative flex min-h-11 items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors",
                 active
                   ? "bg-chrome-muted font-semibold text-chrome-foreground"
                   : "text-chrome-foreground/70 hover:bg-chrome-muted hover:text-chrome-foreground",
@@ -118,7 +120,24 @@ export function AdminSidebar({
               )}
             >
               <Icon size={18} className="shrink-0" />
-              {showLabels ? <span>{item.label}</span> : null}
+              {showLabels ? (
+                <span className="flex flex-1 items-center justify-between gap-2">
+                  <span>{item.label}</span>
+                  {item.href === "/admin/messages" && unreadMessages > 0 ? (
+                    <span
+                      aria-label={`${unreadMessages} unread messages`}
+                      className="inline-flex min-w-5 items-center justify-center rounded-full bg-gvn-red px-1.5 py-0.5 text-[10px] font-bold leading-none text-white"
+                    >
+                      {unreadMessages > 99 ? "99+" : unreadMessages}
+                    </span>
+                  ) : null}
+                </span>
+              ) : item.href === "/admin/messages" && unreadMessages > 0 ? (
+                <span
+                  aria-label={`${unreadMessages} unread messages`}
+                  className="absolute right-2 top-2 h-2 w-2 rounded-full bg-gvn-red"
+                />
+              ) : null}
             </Link>
           );
         })}

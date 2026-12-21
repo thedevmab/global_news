@@ -98,9 +98,9 @@ function NavAnchor({ item, active }: { item: NavLinkItem; active: boolean }) {
     <Link
       href={item.href}
       className={cn(
-        "relative whitespace-nowrap px-3 py-3.5 font-sans text-[13px] tracking-[0.01em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60",
+        "relative whitespace-nowrap px-2 py-3.5 font-sans text-[13px] tracking-[0.01em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 xl:px-3",
         active
-          ? "font-semibold text-white after:absolute after:inset-x-3 after:bottom-0 after:h-[2.5px] after:rounded-full after:bg-gvn-red"
+          ? "font-semibold text-white after:absolute after:inset-x-2 after:bottom-0 after:h-[2.5px] after:rounded-full after:bg-gvn-red xl:after:inset-x-3"
           : "font-medium text-white/75 hover:bg-white/[0.05] hover:text-white",
       )}
       aria-current={active ? "page" : undefined}

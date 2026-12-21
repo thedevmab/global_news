@@ -1,4 +1,5 @@
 import { mediaPublicUrl } from "@/lib/media-url";
+import { mapWithConcurrency } from "@/lib/utils";
 
 export type UploadedMedia = {
   id: string;
@@ -33,4 +34,40 @@ export async function uploadMediaFile(
     url: mediaPublicUrl(data.storageKey as string),
     altText: (data.altText as string | null) ?? null,
   };
+}
+
+export type MultiUploadResult = {
+  uploaded: UploadedMedia[];
+  failed: Array<{ name: string; error: string }>;
+};
+
+/** Upload multiple image files concurrently (max 3 at a time). */
+export async function uploadMediaFiles(
+  files: File[],
+  opts?: {
+    meta?: { altText?: string; caption?: string; credit?: string };
+    onProgress?: (done: number, total: number) => void;
+  },
+): Promise<MultiUploadResult> {
+  const list = Array.from(files);
+  let done = 0;
+  const uploaded: UploadedMedia[] = [];
+  const failed: Array<{ name: string; error: string }> = [];
+
+  await mapWithConcurrency(list, 3, async (file) => {
+    try {
+      const media = await uploadMediaFile(file, opts?.meta);
+      uploaded.push(media);
+    } catch (err) {
+      failed.push({
+        name: file.name,
+        error: err instanceof Error ? err.message : "Upload failed",
+      });
+    } finally {
+      done += 1;
+      opts?.onProgress?.(done, list.length);
+    }
+  });
+
+  return { uploaded, failed };
 }

@@ -1,3 +1,5 @@
+import { cachedQuery, tags } from "@/server/cache";
+
 const CHANNEL_ID = "UCOuW4Yezf-lUjdhCRlyhXqA";
 const FEED_URL = `https://www.youtube.com/feeds/videos.xml?channel_id=${CHANNEL_ID}`;
 
@@ -36,10 +38,10 @@ export function youtubeThumbnail(videoId: string): string {
   return `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
 }
 
-export async function getChannelVideos(): Promise<ChannelVideo[]> {
+async function fetchChannelVideosUncached(): Promise<ChannelVideo[]> {
   const response = await fetch(FEED_URL, {
     next: { revalidate: 1800 },
-    signal: AbortSignal.timeout(1800),
+    signal: AbortSignal.timeout(1200),
     headers: {
       "user-agent": "GVN-Newsroom/1.0",
       accept: "application/atom+xml, application/xml, text/xml",
@@ -68,6 +70,12 @@ export async function getChannelVideos(): Promise<ChannelVideo[]> {
     })
     .filter((video): video is ChannelVideo => Boolean(video));
 }
+
+export const getChannelVideos = cachedQuery(
+  fetchChannelVideosUncached,
+  ["youtube-channel-videos"],
+  { tags: [tags.videos], revalidate: 1800 },
+);
 
 export async function getChannelVideo(
   id: string,

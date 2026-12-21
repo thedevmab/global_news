@@ -112,6 +112,28 @@ export function isArticlePubliclyVisible(article: {
   return true;
 }
 
+function safeDecode(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
+function buildSlugCandidates(raw: string): string[] {
+  const decoded = safeDecode(raw);
+  const candidates = [
+    raw,
+    decoded,
+    decoded.trim(),
+    decoded.trim().replace(/\s+/g, "-"),
+    decoded.trim().replace(/-/g, " "),
+    decoded.normalize("NFC"),
+    decoded.normalize("NFKC"),
+  ].filter(Boolean);
+  return Array.from(new Set(candidates));
+}
+
 async function getPublishedArticleBySlugUncached(
   categorySlugOrSlug: string,
   slugOrLanguage: string | undefined,
@@ -123,34 +145,56 @@ async function getPublishedArticleBySlugUncached(
     slugOrLanguage === "en" ||
     slugOrLanguage === "am"
   ) {
-    const slug = categorySlugOrSlug;
+    const slugCandidates = buildSlugCandidates(categorySlugOrSlug);
     const language = (slugOrLanguage ?? "en") as Lang;
-    return prisma.article.findFirst({
+    const matched = await prisma.article.findFirst({
       where: {
         ...publishedWhere(language),
-        slug,
+        slug: { in: slugCandidates },
+      },
+      select: articleDetailSelect,
+    });
+    if (matched) return matched;
+    return prisma.article.findFirst({
+      where: {
+        ...publishedWhere(),
+        slug: { in: slugCandidates },
       },
       select: articleDetailSelect,
     });
   }
+
+  const categoryCandidates = buildSlugCandidates(categorySlugOrSlug);
+  const slugCandidates = buildSlugCandidates(slugOrLanguage);
 
   // Prefer the UI locale, then any published language for this category/slug.
   // Homepage lists mixed-language stories, so EN pages must still open AM articles.
   const preferred = await prisma.article.findFirst({
     where: {
       ...publishedWhere(maybeLanguage),
-      slug: slugOrLanguage,
-      category: { slug: categorySlugOrSlug, isActive: true },
+      slug: { in: slugCandidates },
+      category: { slug: { in: categoryCandidates }, isActive: true },
     },
     select: articleDetailSelect,
   });
   if (preferred) return preferred;
 
+  const anyLocaleInCategory = await prisma.article.findFirst({
+    where: {
+      ...publishedWhere(),
+      slug: { in: slugCandidates },
+      category: { slug: { in: categoryCandidates }, isActive: true },
+    },
+    select: articleDetailSelect,
+  });
+  if (anyLocaleInCategory) return anyLocaleInCategory;
+
+  // Fallback: match by unique slug across active categories (in case category changed after link copy).
   return prisma.article.findFirst({
     where: {
       ...publishedWhere(),
-      slug: slugOrLanguage,
-      category: { slug: categorySlugOrSlug, isActive: true },
+      slug: { in: slugCandidates },
+      category: { isActive: true },
     },
     select: articleDetailSelect,
   });
@@ -196,14 +240,36 @@ async function listLatestArticlesUncached(opts: {
   pageSize?: number;
   language?: Lang;
   excludeIds?: string[];
+  includeTotal?: boolean;
 }) {
   const page = Math.max(1, opts.page ?? 1);
   const pageSize = Math.min(48, Math.max(1, opts.pageSize ?? 12));
+  const includeTotal = opts.includeTotal !== false;
   const where: Prisma.ArticleWhereInput = {
     ...publishedWhere(opts.language),
     hideFromHomepage: false,
     ...(opts.excludeIds?.length ? { id: { notIn: opts.excludeIds } } : {}),
   };
+
+  if (!includeTotal) {
+    const rows = await prisma.article.findMany({
+      where,
+      select: articleCardSelect,
+      orderBy: [{ updatedAt: "desc" }, { publishedAt: "desc" }, { id: "desc" }],
+      skip: (page - 1) * pageSize,
+      take: pageSize + 1,
+    });
+    const hasMore = rows.length > pageSize;
+    const items = hasMore ? rows.slice(0, pageSize) : rows;
+    return {
+      items,
+      total: (page - 1) * pageSize + items.length + (hasMore ? 1 : 0),
+      page,
+      pageSize,
+      totalPages: hasMore ? page + 1 : page,
+      hasMore,
+    };
+  }
 
   const [items, total] = await Promise.all([
     prisma.article.findMany({
@@ -227,11 +293,12 @@ async function listLatestArticlesUncached(opts: {
 }
 
 const cachedLatestPage1 = cachedQuery(
-  async (pageSize: number, language: string) =>
+  async (pageSize: number, language: string, includeTotal: boolean) =>
     listLatestArticlesUncached({
       page: 1,
       pageSize,
       language: language === "all" ? undefined : (language as Lang),
+      includeTotal,
     }),
   ["listLatestArticles"],
   { tags: [tags.homepage, tags.articles], revalidate: 60 },
@@ -242,11 +309,13 @@ export async function listLatestArticles(opts: {
   pageSize?: number;
   language?: Lang;
   excludeIds?: string[];
+  includeTotal?: boolean;
 }) {
   const page = Math.max(1, opts.page ?? 1);
   const pageSize = Math.min(48, Math.max(1, opts.pageSize ?? 12));
+  const includeTotal = opts.includeTotal !== false;
   if (page === 1 && !opts.excludeIds?.length) {
-    return cachedLatestPage1(pageSize, opts.language ?? "all");
+    return cachedLatestPage1(pageSize, opts.language ?? "all", includeTotal);
   }
   return listLatestArticlesUncached(opts);
 }
@@ -692,31 +761,69 @@ export { parseSearchParams } from "@/server/search/params";
 
 export const getHomepageCategorySections = cachedQuery(
   async (language?: Lang, perCategory?: number) => {
-    const take = perCategory ?? 4;
+    const take = Math.max(1, Math.min(12, perCategory ?? 4));
     const homepageCats = await prisma.homepageCategory.findMany({
       include: { category: true },
       orderBy: { position: "asc" },
     });
 
-    const sections = await Promise.all(
-      homepageCats
-        .filter((hc) => hc.category.isActive)
-        .map(async (hc) => {
-          const articles = await prisma.article.findMany({
-            where: {
-              ...publishedWhere(language),
-              categoryId: hc.categoryId,
-              hideFromHomepage: false,
-            },
-            select: articleCardSelect,
-            orderBy: [{ updatedAt: "desc" }, { publishedAt: "desc" }],
-            take,
-          });
-          return { category: hc.category, articles };
-        }),
-    );
+    const activeCats = homepageCats.filter((hc) => hc.category.isActive);
+    if (activeCats.length === 0) return [];
 
-    return sections.filter((s) => s.articles.length > 0);
+    const categoryIds = activeCats.map((hc) => hc.categoryId);
+    const langClause = language
+      ? Prisma.sql`AND a.language = ${language}::"ContentLanguage"`
+      : Prisma.empty;
+
+    // Single SQL query using ROW_NUMBER window function instead of N separate queries per category
+    const rankedRows = await prisma.$queryRaw<
+      Array<{ id: string; categoryId: string }>
+    >`
+      SELECT ranked.id::text AS id, ranked."categoryId"::text AS "categoryId"
+      FROM (
+        SELECT
+          a.id,
+          a."categoryId",
+          ROW_NUMBER() OVER (
+            PARTITION BY a."categoryId"
+            ORDER BY a."updatedAt" DESC, a."publishedAt" DESC, a.id DESC
+          ) AS rn
+        FROM "Article" a
+        WHERE a.status = 'PUBLISHED'
+          AND a."deletedAt" IS NULL
+          AND a."hideFromHomepage" = false
+          AND (a."publishedAt" IS NULL OR a."publishedAt" <= NOW())
+          AND a."categoryId"::text = ANY(${categoryIds}::text[])
+          ${langClause}
+      ) ranked
+      WHERE ranked.rn <= ${take}
+      ORDER BY ranked."categoryId", ranked.rn ASC
+    `;
+
+    const allIds = rankedRows.map((r) => r.id);
+    if (allIds.length === 0) return [];
+
+    const fetchedArticles = await prisma.article.findMany({
+      where: { id: { in: allIds } },
+      select: articleCardSelect,
+    });
+    const byId = new Map(fetchedArticles.map((a) => [a.id, a]));
+
+    const grouped = new Map<string, ArticleCardData[]>();
+    for (const row of rankedRows) {
+      const art = byId.get(row.id);
+      if (!art) continue;
+      const list = grouped.get(row.categoryId) ?? [];
+      list.push(art);
+      grouped.set(row.categoryId, list);
+    }
+
+    return activeCats
+      .map((hc) => ({
+        category: hc.category,
+        articles: grouped.get(hc.categoryId) ?? [],
+      }))
+      .filter((s) => s.articles.length > 0);
   },
   ["getHomepageCategorySections"],
   { tags: [tags.homepage, tags.articles], revalidate: 60 },
@@ -862,7 +969,7 @@ export const getPublishedStaticPage = cachedQuery(
   { tags: [tags.pages], revalidate: 600 },
 );
 
-export const getActiveAd = cachedQuery(
+const getActiveAdCached = cachedQuery(
   async (slotKey: AdSlotKey) => {
     try {
       const now = new Date();
@@ -892,7 +999,11 @@ export const getActiveAd = cachedQuery(
   { tags: [tags.ads], revalidate: 60 },
 );
 
-export const getActiveCategories = cachedQuery(
+export const getActiveAd = cache((slotKey: AdSlotKey) =>
+  getActiveAdCached(slotKey),
+);
+
+const getActiveCategoriesCached = cachedQuery(
   async () => {
     return prisma.category.findMany({
       where: { isActive: true, parentId: null },
@@ -903,7 +1014,9 @@ export const getActiveCategories = cachedQuery(
   { tags: [tags.categories, tags.nav], revalidate: 300 },
 );
 
-export const getNavigationItems = cachedQuery(
+export const getActiveCategories = cache(() => getActiveCategoriesCached());
+
+const getNavigationItemsCached = cachedQuery(
   async (location: string) => {
     return prisma.navigationItem.findMany({
       where: { location, parentId: null },
@@ -917,10 +1030,16 @@ export const getNavigationItems = cachedQuery(
   { tags: [tags.categories, tags.nav], revalidate: 300 },
 );
 
-export const getSiteSettingsRow = cachedQuery(
+export const getNavigationItems = cache((location: string) =>
+  getNavigationItemsCached(location),
+);
+
+const getSiteSettingsRowCached = cachedQuery(
   async () => {
     return prisma.siteSetting.findUnique({ where: { id: "default" } });
   },
   ["getSiteSettingsRow"],
   { tags: [tags.settings], revalidate: 300 },
 );
+
+export const getSiteSettingsRow = cache(() => getSiteSettingsRowCached());

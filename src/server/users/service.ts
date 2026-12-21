@@ -4,6 +4,7 @@ import { ForbiddenError, NotFoundError, ValidationError } from "@/lib/errors";
 import { hashPassword, passwordSchema } from "@/lib/security/password";
 import { normalizeEmail } from "@/lib/utils";
 import { Role, UserStatus } from "@prisma/client";
+import { writeAudit } from "@/server/audit";
 import { z } from "zod";
 
 const createUserSchema = z.object({
@@ -106,6 +107,17 @@ export async function updateUser(
       },
     });
   }
+  await writeAudit({
+    actorId: actor.id,
+    action: "user.update",
+    entityType: "User",
+    entityId: id,
+    metadata: {
+      ...(data.role ? { role: data.role } : {}),
+      ...(data.status ? { status: data.status } : {}),
+      ...(passwordHash ? { passwordReset: true } : {}),
+    },
+  });
   return prisma.user.findUniqueOrThrow({ where: { id } });
 }
 
@@ -138,6 +150,13 @@ export async function deleteUser(actor: AuthUser, id: string) {
     data: { deletedAt: new Date(), status: UserStatus.SUSPENDED },
   });
   await revokeAllUserSessions(id);
+  await writeAudit({
+    actorId: actor.id,
+    action: "user.delete",
+    entityType: "User",
+    entityId: id,
+    metadata: { email: target.email, role: target.role },
+  });
 }
 
 export async function createUser(actor: AuthUser, input: unknown) {
@@ -150,17 +169,45 @@ export async function createUser(actor: AuthUser, input: unknown) {
     throw new ValidationError("Cannot create visitor staff accounts");
   }
   const emailNormalized = normalizeEmail(data.email);
-  const passwordHash = await hashPassword(data.password);
-  return prisma.user.create({
-    data: {
-      email: data.email.trim(),
-      emailNormalized,
-      name: data.name,
-      passwordHash,
-      role: data.role,
-      status: UserStatus.ACTIVE,
-    },
+  const existing = await prisma.user.findUnique({
+    where: { emailNormalized },
   });
+  if (existing && !existing.deletedAt) {
+    throw new ValidationError("A user with this email already exists");
+  }
+  const passwordHash = await hashPassword(data.password);
+  const created = existing
+    ? await prisma.user.update({
+        where: { id: existing.id },
+        data: {
+          email: data.email.trim(),
+          name: data.name.trim(),
+          passwordHash,
+          role: data.role,
+          status: UserStatus.ACTIVE,
+          deletedAt: null,
+          failedLoginCount: 0,
+          lockedUntil: null,
+        },
+      })
+    : await prisma.user.create({
+        data: {
+          email: data.email.trim(),
+          emailNormalized,
+          name: data.name.trim(),
+          passwordHash,
+          role: data.role,
+          status: UserStatus.ACTIVE,
+        },
+      });
+  await writeAudit({
+    actorId: actor.id,
+    action: "user.create",
+    entityType: "User",
+    entityId: created.id,
+    metadata: { email: created.email, role: created.role },
+  });
+  return created;
 }
 
 export async function updateUserRole(

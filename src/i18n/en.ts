@@ -94,12 +94,15 @@ export const en = {
     title: "Contact us",
     intro:
       "Write to the Global Voice Network newsroom. We read every message and reply when we can.",
-    name: "Name",
-    email: "Email",
+    name: "Full Name",
+    email: "Email Address",
+    phone: "Phone Number (optional)",
     subject: "Subject",
     message: "Message",
     submit: "Send message",
-    success: "Your message has been sent.",
+    submitting: "Sending…",
+    success:
+      "Your message has been submitted successfully. Our team will get back to you soon.",
     socialTitle: "GVN social media",
     socialIntro: "Follow Global Voice Network on our official channels.",
   },
@@ -371,9 +374,11 @@ export type Dictionary = {
     intro: string;
     name: string;
     email: string;
+    phone: string;
     subject: string;
     message: string;
     submit: string;
+    submitting: string;
     success: string;
     socialTitle: string;
     socialIntro: string;

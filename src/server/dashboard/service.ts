@@ -124,12 +124,15 @@ export async function listAuditLogs(
   requirePermission(user, "audit:view");
   const page = Math.max(1, opts?.page ?? 1);
   const pageSize = 40;
-  const where = opts?.q
+  const q = opts?.q?.trim();
+  const where = q
     ? {
         OR: [
-          { action: { contains: opts.q, mode: "insensitive" as const } },
-          { entityType: { contains: opts.q, mode: "insensitive" as const } },
-          { entityId: { contains: opts.q, mode: "insensitive" as const } },
+          { action: { contains: q, mode: "insensitive" as const } },
+          { entityType: { contains: q, mode: "insensitive" as const } },
+          { entityId: { contains: q, mode: "insensitive" as const } },
+          { actor: { name: { contains: q, mode: "insensitive" as const } } },
+          { actor: { email: { contains: q, mode: "insensitive" as const } } },
         ],
       }
     : undefined;

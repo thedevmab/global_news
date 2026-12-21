@@ -1,8 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "@/lib/db";
 
-const MAINT_TTL_MS = 30_000;
+const MAINT_TTL_MS = 60_000;
+const MAINT_TIMEOUT_MS = 1_000;
 let maint = { value: false, at: 0 };
+let inflightMaint: Promise<boolean> | null = null;
 
 const isProd = process.env.NODE_ENV === "production";
 const isDev = process.env.NODE_ENV === "development";
@@ -49,18 +51,33 @@ async function isMaintenanceMode(): Promise<boolean> {
   if (now - maint.at < MAINT_TTL_MS) {
     return maint.value;
   }
-  try {
-    const settings = await prisma.siteSetting.findUnique({
-      where: { id: "default" },
-      select: { data: true },
-    });
-    const data = (settings?.data ?? {}) as { maintenanceMode?: boolean };
-    maint = { value: Boolean(data.maintenanceMode), at: now };
-  } catch {
-    // Fail open: leave previous value, refresh timestamp so we don't hammer DB.
-    maint = { value: maint.value, at: now };
+  if (inflightMaint) {
+    return inflightMaint;
   }
-  return maint.value;
+  inflightMaint = (async () => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const settings = await Promise.race([
+        prisma.siteSetting.findUnique({
+          where: { id: "default" },
+          select: { data: true },
+        }),
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => reject(new Error("Maintenance check timeout")), MAINT_TIMEOUT_MS);
+        }),
+      ]);
+      const data = (settings?.data ?? {}) as { maintenanceMode?: boolean };
+      maint = { value: Boolean(data.maintenanceMode), at: Date.now() };
+    } catch {
+      // Fail open on timeout or transient DB cold start so public pages never stall.
+      maint = { value: maint.value, at: Date.now() };
+    } finally {
+      if (timer) clearTimeout(timer);
+      inflightMaint = null;
+    }
+    return maint.value;
+  })();
+  return inflightMaint;
 }
 
 function applyCommonSecurityHeaders(

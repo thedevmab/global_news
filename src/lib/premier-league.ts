@@ -1,3 +1,4 @@
+import { cachedQuery, tags } from "@/server/cache";
 import type {
   CompetitionMeta,
   FootballNewsItem,
@@ -154,6 +155,7 @@ async function fetchJson<T>(
   try {
     const response = await fetch(url, {
       next: { revalidate },
+      signal: AbortSignal.timeout(4500),
       headers: extraHeaders ? { ...FETCH_HEADERS, ...extraHeaders } : FETCH_HEADERS,
     });
     if (!response.ok) return null;
@@ -362,9 +364,7 @@ async function resolveAthlete(
   return {
     id,
     name: data.displayName || data.fullName || `Player ${id}`,
-    headshot:
-      data.headshot?.href ||
-      `https://a.espncdn.com/i/headshots/soccer/players/full/${id}.png`,
+    headshot: data.headshot?.href ?? null,
   };
 }
 
@@ -681,7 +681,7 @@ async function loadSportsDbFallback(): Promise<{
   return { standings, fixtures, results, live };
 }
 
-export async function getPremierLeagueBoard(
+async function getPremierLeagueBoardUncached(
   requestedSeason?: number,
 ): Promise<PremierLeagueBoard> {
   const defaultBoard = await fetchScoreboard(undefined, REVALIDATE_LIVE);
@@ -934,6 +934,25 @@ export async function getPremierLeagueBoard(
     isLiveConfigured: true,
     failed,
   };
+}
+
+const cachedPremierLeagueBoard = cachedQuery(
+  async (seasonKey: string) =>
+    getPremierLeagueBoardUncached(
+      seasonKey === "current" ? undefined : Number(seasonKey),
+    ),
+  ["getPremierLeagueBoard"],
+  { tags: [tags.sports], revalidate: 60 },
+);
+
+export async function getPremierLeagueBoard(
+  requestedSeason?: number,
+): Promise<PremierLeagueBoard> {
+  const key =
+    requestedSeason && Number.isFinite(requestedSeason)
+      ? String(requestedSeason)
+      : "current";
+  return cachedPremierLeagueBoard(key);
 }
 
 export async function getMatchDetails(

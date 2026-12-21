@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { hasPermission } from "@/lib/rbac";
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
 import { AdminTopbar } from "@/components/admin/AdminTopbar";
 import { cn } from "@/lib/utils";
@@ -16,6 +17,7 @@ export function AdminShell({
   const [collapsed, setCollapsed] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [drawerEntered, setDrawerEntered] = useState(false);
+  const [unreadMessages, setUnreadMessages] = useState(0);
   const drawerTitleId = useId();
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
@@ -36,6 +38,42 @@ export function AdminShell({
       if (closeTimerRef.current) window.clearTimeout(closeTimerRef.current);
     };
   }, []);
+
+  useEffect(() => {
+    if (!hasPermission(user.role, "contact:manage")) return;
+    let active = true;
+    const syncUnread = async () => {
+      try {
+        const res = await fetch("/api/admin/contact-messages?pageSize=1", {
+          cache: "no-store",
+        });
+        if (!res.ok) return;
+        const json = (await res.json().catch(() => null)) as {
+          success?: boolean;
+          data?: { summary?: { unreadCount?: number } };
+        } | null;
+        if (active && json?.success && typeof json.data?.summary?.unreadCount === "number") {
+          setUnreadMessages(json.data.summary.unreadCount);
+        }
+      } catch {
+        // Silent background badge check
+      }
+    };
+
+    void syncUnread();
+    const interval = window.setInterval(() => {
+      if (!document.hidden) void syncUnread();
+    }, 60_000);
+    const onRefresh = () => void syncUnread();
+    window.addEventListener("focus", onRefresh);
+    window.addEventListener("gvn:messages-updated", onRefresh);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+      window.removeEventListener("focus", onRefresh);
+      window.removeEventListener("gvn:messages-updated", onRefresh);
+    };
+  }, [user.role]);
 
   useEffect(() => {
     if (!mobileNavOpen) {
@@ -71,6 +109,7 @@ export function AdminShell({
         collapsed={collapsed}
         onToggle={() => setCollapsed((v) => !v)}
         variant="docked"
+        unreadMessages={unreadMessages}
       />
 
       {mobileNavOpen ? (
@@ -101,6 +140,7 @@ export function AdminShell({
               onNavigate={closeMobileNav}
               closeButtonRef={closeButtonRef}
               titleId={drawerTitleId}
+              unreadMessages={unreadMessages}
             />
           </div>
         </div>

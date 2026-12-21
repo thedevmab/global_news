@@ -24,7 +24,7 @@ export function RecentNewsTicker({
 
   const copies = safeItems.length === 1 ? 4 : 2;
   const track = Array.from({ length: copies }, () => safeItems).flat();
-  const durationSec = Math.max(24, safeItems.length * 8);
+  const durationSec = Math.max(16, safeItems.length * 5);
 
   return (
     <div

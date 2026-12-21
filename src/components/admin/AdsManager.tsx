@@ -21,6 +21,7 @@ const SLOT_LABELS: Record<string, string> = {
   HEADER: "Below header",
   MIDDLE: "Middle of page",
   SIDEBAR: "Article sidebar",
+  IN_ARTICLE: "Inside article",
   FOOTER: "Above footer",
 };
 
@@ -89,13 +90,14 @@ export function AdsManager({ slots }: { slots: AdSlotRow[] }) {
   const [message, setMessage] = useState<string | null>(null);
   const [editing, setEditing] = useState<FormState | null>(null);
 
-  const primarySlots = useMemo(
-    () =>
-      PRIMARY_SLOTS.map((key) => slots.find((s) => s.key === key)).filter(
-        (s): s is AdSlotRow => Boolean(s),
-      ),
-    [slots],
-  );
+  const primarySlots = useMemo(() => {
+    const ordered = PRIMARY_SLOTS.map((key) =>
+      slots.find((s) => s.key === key),
+    ).filter((s): s is AdSlotRow => Boolean(s));
+    const seen = new Set(ordered.map((s) => s.id));
+    const extras = slots.filter((s) => !seen.has(s.id));
+    return [...ordered, ...extras];
+  }, [slots]);
 
   const defaultSlotId = primarySlots[0]?.id ?? "";
 
@@ -220,9 +222,9 @@ export function AdsManager({ slots }: { slots: AdSlotRow[] }) {
           </h2>
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="ad-name">Name</Label>
+              <Label htmlFor="promo-name">Name</Label>
               <Input
-                id="ad-name"
+                id="promo-name"
                 value={editing.name}
                 onChange={(e) =>
                   setEditing({ ...editing, name: e.target.value })
@@ -231,10 +233,10 @@ export function AdsManager({ slots }: { slots: AdSlotRow[] }) {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="ad-slot">Placement</Label>
+              <Label htmlFor="placement-slot">Placement</Label>
               <select
-                id="ad-slot"
-                className="h-10 w-full rounded-md border border-border bg-background px-3 text-sm"
+                id="placement-slot"
+                className="block h-10 w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 value={editing.slotId}
                 onChange={(e) =>
                   setEditing({ ...editing, slotId: e.target.value })
@@ -248,9 +250,9 @@ export function AdsManager({ slots }: { slots: AdSlotRow[] }) {
               </select>
             </div>
             <div className="space-y-2 md:col-span-2">
-              <Label htmlFor="ad-image">Advertisement image</Label>
+              <Label htmlFor="promo-image">Advertisement image</Label>
               <Input
-                id="ad-image"
+                id="promo-image"
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
                 disabled={uploading || pending}
@@ -271,9 +273,9 @@ export function AdsManager({ slots }: { slots: AdSlotRow[] }) {
               ) : null}
             </div>
             <div className="space-y-2 md:col-span-2">
-              <Label htmlFor="ad-dest">Click-through URL</Label>
+              <Label htmlFor="promo-dest">Click-through URL</Label>
               <Input
-                id="ad-dest"
+                id="promo-dest"
                 type="url"
                 placeholder="https://…"
                 value={editing.destinationUrl}
@@ -283,9 +285,9 @@ export function AdsManager({ slots }: { slots: AdSlotRow[] }) {
               />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="ad-start">Starts at (optional)</Label>
+              <Label htmlFor="promo-start">Starts at (optional)</Label>
               <Input
-                id="ad-start"
+                id="promo-start"
                 type="datetime-local"
                 value={editing.startsAt}
                 onChange={(e) =>
@@ -297,9 +299,9 @@ export function AdsManager({ slots }: { slots: AdSlotRow[] }) {
               </p>
             </div>
             <div className="space-y-1">
-              <Label htmlFor="ad-end">Ends at (optional)</Label>
+              <Label htmlFor="promo-end">Ends at (optional)</Label>
               <Input
-                id="ad-end"
+                id="promo-end"
                 type="datetime-local"
                 value={editing.endsAt}
                 onChange={(e) =>

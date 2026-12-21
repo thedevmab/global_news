@@ -12,4 +12,5 @@ export const tags = {
   podcasts: "podcasts",
   pages: "static-pages",
   nav: "navigation",
+  sports: "sports",
 } as const;

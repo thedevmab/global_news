@@ -25,8 +25,10 @@ import {
   updateUser,
 } from "@/server/users/service";
 import {
+  clearAllBreakingItems,
   createBreakingItem,
   deleteBreakingItem,
+  unflagBreakingArticle,
   updateBreakingItem,
   updateHomepageLayout,
 } from "@/server/homepage/service";
@@ -108,13 +110,15 @@ export async function categoryDeleteAction(id: string): Promise<ActionResult> {
   }
 }
 
-export async function tagCreateAction(input: unknown): Promise<ActionResult> {
+export async function tagCreateAction(
+  input: unknown,
+): Promise<ActionResult<{ id: string; name: string; slug: string }>> {
   try {
     const user = await requireUser();
-    await createTag(user, input);
-    revalidateMany("/admin/tags");
+    const tag = await createTag(user, input);
+    revalidateMany("/admin/tags", "/admin/articles/new");
     revalidatePublicSite();
-    return ok(undefined);
+    return ok({ id: tag.id, name: tag.name, slug: tag.slug });
   } catch (err) {
     return toActionError(err);
   }
@@ -280,6 +284,32 @@ export async function breakingDeleteAction(id: string): Promise<ActionResult> {
   try {
     const user = await requireUser();
     await deleteBreakingItem(user, id);
+    revalidateMany("/admin/breaking");
+    revalidatePublicSite();
+    return ok(undefined);
+  } catch (err) {
+    return toActionError(err);
+  }
+}
+
+export async function breakingUnflagArticleAction(
+  articleId: string,
+): Promise<ActionResult> {
+  try {
+    const user = await requireUser();
+    await unflagBreakingArticle(user, articleId);
+    revalidateMany("/admin/breaking");
+    revalidatePublicSite();
+    return ok(undefined);
+  } catch (err) {
+    return toActionError(err);
+  }
+}
+
+export async function breakingClearAllAction(): Promise<ActionResult> {
+  try {
+    const user = await requireUser();
+    await clearAllBreakingItems(user);
     revalidateMany("/admin/breaking");
     revalidatePublicSite();
     return ok(undefined);

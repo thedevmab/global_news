@@ -39,7 +39,6 @@ export async function Footer({ locale }: { locale: Locale }) {
           <Link
             href={localePath(locale, "/")}
             className="inline-flex items-center gap-3"
-            aria-label={dict.siteName}
           >
             <BrandLogo
               width={44}

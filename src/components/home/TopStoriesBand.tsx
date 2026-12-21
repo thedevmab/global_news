@@ -52,7 +52,7 @@ export function TopStoriesBand({
                 <div className="min-w-0 flex-1">
                   <Link
                     href={catHref}
-                    className="text-[10px] font-bold uppercase tracking-[0.16em] text-gvn-red hover:underline"
+                    className="inline-flex min-h-[24px] items-center text-[10px] font-bold uppercase tracking-[0.16em] text-[#c9202e] hover:underline dark:text-[#ff6b76]"
                   >
                     {cat}
                   </Link>
@@ -75,7 +75,7 @@ export function TopStoriesBand({
                 </div>
                 <Link
                   href={href}
-                  className="gvn-media relative h-20 w-24 shrink-0 overflow-hidden rounded-sm bg-muted sm:h-[88px] sm:w-28"
+                  className="gvn-media relative h-20 w-24 shrink-0 overflow-hidden rounded-sm bg-muted/60 dark:bg-gvn-navy sm:h-[88px] sm:w-28"
                   tabIndex={-1}
                   aria-hidden="true"
                 >
@@ -83,7 +83,7 @@ export function TopStoriesBand({
                     src={image || editorial.city}
                     alt={image ? alt : ""}
                     fill
-                    className="object-cover transition-transform duration-500 group-hover:scale-[1.05]"
+                    className="object-contain transition-transform duration-500 group-hover:scale-[1.05]"
                     sizes="112px"
                   />
                 </Link>

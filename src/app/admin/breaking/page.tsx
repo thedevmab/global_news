@@ -2,7 +2,10 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { requirePermission } from "@/lib/rbac";
 import { prisma } from "@/lib/db";
-import { listBreakingNews } from "@/server/homepage/service";
+import {
+  listBreakingNews,
+  listFlaggedBreakingArticles,
+} from "@/server/homepage/service";
 import { BreakingManager } from "@/components/admin/BreakingManager";
 
 export const metadata = { title: "Breaking news" };
@@ -16,8 +19,7 @@ export default async function AdminBreakingPage() {
     redirect("/admin");
   }
 
-  const now = new Date();
-  const [items, articles, flaggedCount] = await Promise.all([
+  const [items, articles, flaggedArticles] = await Promise.all([
     listBreakingNews(),
     prisma.article.findMany({
       where: { status: "PUBLISHED", deletedAt: null },
@@ -25,14 +27,7 @@ export default async function AdminBreakingPage() {
       orderBy: { publishedAt: "desc" },
       take: 60,
     }),
-    prisma.article.count({
-      where: {
-        status: "PUBLISHED",
-        deletedAt: null,
-        isBreaking: true,
-        OR: [{ breakingExpiresAt: null }, { breakingExpiresAt: { gt: now } }],
-      },
-    }),
+    listFlaggedBreakingArticles(),
   ]);
 
   return (
@@ -54,7 +49,12 @@ export default async function AdminBreakingPage() {
           : null,
       }))}
       articles={articles}
-      flaggedCount={flaggedCount}
+      flaggedArticles={flaggedArticles.map((a) => ({
+        id: a.id,
+        headline: a.headline,
+        breakingExpiresAt: a.breakingExpiresAt?.toISOString() ?? null,
+        publishedAt: a.publishedAt?.toISOString() ?? null,
+      }))}
     />
   );
 }

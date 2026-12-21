@@ -158,12 +158,88 @@ export async function updateBreakingItem(
 
 export async function deleteBreakingItem(user: AuthUser, id: string) {
   requirePermission(user, "article:manage_breaking");
-  await prisma.breakingNewsItem.delete({ where: { id } });
+  const existing = await prisma.breakingNewsItem.findUnique({
+    where: { id },
+    select: { id: true, articleId: true },
+  });
+  if (!existing) return;
+
+  await prisma.$transaction(async (tx) => {
+    await tx.breakingNewsItem.delete({ where: { id } });
+    // Clear the article's isBreaking flag too so removing a default/seeded item
+    // removes it completely from the public ticker instead of falling back.
+    await tx.article.updateMany({
+      where: { id: existing.articleId, isBreaking: true },
+      data: { isBreaking: false, breakingExpiresAt: null },
+    });
+  });
+
   await writeAudit({
     actorId: user.id,
     action: "breaking.delete",
     entityType: "BreakingNewsItem",
     entityId: id,
+    metadata: { articleId: existing.articleId },
+  });
+  invalidate(tags.breaking, tags.articles, tags.homepage);
+}
+
+export async function listFlaggedBreakingArticles() {
+  const now = new Date();
+  return prisma.article.findMany({
+    where: {
+      status: "PUBLISHED",
+      deletedAt: null,
+      isBreaking: true,
+      OR: [{ breakingExpiresAt: null }, { breakingExpiresAt: { gt: now } }],
+    },
+    select: {
+      id: true,
+      headline: true,
+      slug: true,
+      breakingExpiresAt: true,
+      publishedAt: true,
+    },
+    orderBy: [{ publishedAt: "desc" }],
+  });
+}
+
+export async function unflagBreakingArticle(
+  user: AuthUser,
+  articleId: string,
+) {
+  requirePermission(user, "article:manage_breaking");
+  await prisma.$transaction(async (tx) => {
+    await tx.article.update({
+      where: { id: articleId },
+      data: { isBreaking: false, breakingExpiresAt: null },
+    });
+    await tx.breakingNewsItem.deleteMany({
+      where: { articleId },
+    });
+  });
+  await writeAudit({
+    actorId: user.id,
+    action: "breaking.unflag",
+    entityType: "Article",
+    entityId: articleId,
+  });
+  invalidate(tags.breaking, tags.articles, tags.homepage);
+}
+
+export async function clearAllBreakingItems(user: AuthUser) {
+  requirePermission(user, "article:manage_breaking");
+  await prisma.$transaction(async (tx) => {
+    await tx.breakingNewsItem.deleteMany();
+    await tx.article.updateMany({
+      where: { isBreaking: true },
+      data: { isBreaking: false, breakingExpiresAt: null },
+    });
+  });
+  await writeAudit({
+    actorId: user.id,
+    action: "breaking.clear_all",
+    entityType: "BreakingNewsItem",
   });
   invalidate(tags.breaking, tags.articles, tags.homepage);
 }

@@ -1,6 +1,5 @@
 import Image from "next/image";
 import Link from "next/link";
-import { format } from "date-fns";
 import { Badge } from "@/components/ui/badge";
 import { articlePath, getDictionary, localePath, type Locale } from "@/i18n";
 import { editorial } from "@/lib/editorial-images";
@@ -9,6 +8,13 @@ import { cn } from "@/lib/utils";
 import type { ArticleCardData } from "@/server/articles/public";
 
 export type { ArticleCardData };
+
+const shortDateFormatter = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+  timeZone: "UTC",
+});
 
 function authorName(article: ArticleCardData) {
   return article.authorProfile?.displayName || article.author.name;
@@ -24,7 +30,7 @@ function categoryName(
 }
 
 function dateLabel(article: ArticleCardData) {
-  return article.publishedAt ? format(article.publishedAt, "MMM d, yyyy") : null;
+  return article.publishedAt ? shortDateFormatter.format(article.publishedAt) : null;
 }
 
 export function ArticleCard({
@@ -60,20 +66,20 @@ export function ArticleCard({
       <article className={cn("group flex flex-col", className)}>
         <Link
           href={href}
-          className="gvn-media relative mb-4 block aspect-[16/9] overflow-hidden rounded-sm bg-gvn-navy"
+          className="gvn-media relative mb-4 block aspect-[16/9] overflow-hidden rounded-sm bg-muted/50 dark:bg-gvn-navy"
         >
           <Image
             src={image || editorial.skyline}
             alt={image ? alt : ""}
             fill
-            className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+            className="object-contain transition-transform duration-500 group-hover:scale-[1.03]"
             sizes="(max-width: 1024px) 100vw, 55vw"
             priority={priority}
           />
         </Link>
         <Link
           href={catHref}
-          className="text-[11px] font-bold uppercase tracking-[0.16em] text-gvn-red hover:underline"
+          className="inline-flex min-h-[24px] items-center text-[11px] font-bold uppercase tracking-[0.16em] text-[#c9202e] hover:underline dark:text-[#ff6b76]"
         >
           {cat}
         </Link>
@@ -108,12 +114,21 @@ export function ArticleCard({
     return (
       <article className={cn("group relative h-full min-h-[340px]", className)}>
         <Link href={href} className="block h-full min-h-[340px] lg:min-h-[460px]">
-          <div className="gvn-media relative h-full min-h-[340px] bg-gvn-navy lg:min-h-[460px]">
+          <div className="gvn-media relative h-full min-h-[340px] bg-gvn-deep-navy lg:min-h-[460px]">
+            <Image
+              src={image || editorial.skyline}
+              alt=""
+              aria-hidden="true"
+              fill
+              quality={35}
+              className="scale-110 object-cover opacity-35 blur-xl"
+              sizes="(max-width: 1024px) 100vw, 62vw"
+            />
             <Image
               src={image || editorial.skyline}
               alt={image ? alt : ""}
               fill
-              className="object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+              className="relative object-contain transition-transform duration-500 group-hover:scale-[1.02]"
               sizes="(max-width: 1024px) 100vw, 62vw"
               priority={priority !== false}
             />
@@ -168,7 +183,7 @@ export function ArticleCard({
         <Link
           href={href}
           className={cn(
-            "gvn-media relative shrink-0 overflow-hidden bg-gvn-navy",
+            "gvn-media relative shrink-0 overflow-hidden bg-muted/50 dark:bg-gvn-navy",
             thumb === "wide"
               ? "aspect-[16/9] w-full rounded-lg sm:aspect-[4/3] sm:w-44 sm:rounded-sm"
               : "aspect-square w-20 rounded-sm sm:w-24",
@@ -178,7 +193,7 @@ export function ArticleCard({
             src={image || editorial.city}
             alt={image ? alt : ""}
             fill
-            className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+            className="object-contain transition-transform duration-500 group-hover:scale-[1.04]"
             sizes={thumb === "wide" ? "(max-width: 640px) 100vw, 176px" : "96px"}
             priority={priority}
           />
@@ -186,7 +201,7 @@ export function ArticleCard({
         <div className="min-w-0 flex-1">
           <Link
             href={catHref}
-            className="text-[10px] font-bold uppercase tracking-[0.16em] text-gvn-red hover:underline"
+            className="inline-flex min-h-[24px] items-center text-[10px] font-bold uppercase tracking-[0.16em] text-[#c9202e] hover:underline dark:text-[#ff6b76]"
           >
             {cat}
           </Link>
@@ -242,7 +257,7 @@ export function ArticleCard({
         </div>
         <Link
           href={href}
-          className="gvn-media relative h-[68px] w-24 shrink-0 overflow-hidden rounded-sm bg-gvn-navy"
+          className="gvn-media relative h-[68px] w-24 shrink-0 overflow-hidden rounded-sm bg-muted/50 dark:bg-gvn-navy"
           tabIndex={-1}
           aria-hidden="true"
         >
@@ -250,7 +265,7 @@ export function ArticleCard({
             src={image || editorial.skyline}
             alt={image ? alt : ""}
             fill
-            className="object-cover transition-transform duration-500 group-hover:scale-[1.05]"
+            className="object-contain transition-transform duration-500 group-hover:scale-[1.05]"
             sizes="96px"
           />
         </Link>
@@ -267,20 +282,20 @@ export function ArticleCard({
     >
       <Link
         href={href}
-        className="gvn-media relative mb-3 aspect-[16/10] overflow-hidden rounded-lg bg-gvn-navy sm:rounded-sm"
+        className="gvn-media relative mb-3 aspect-[16/10] overflow-hidden rounded-lg bg-muted/50 dark:bg-gvn-navy sm:rounded-sm"
       >
         <Image
           src={image || editorial.skyline}
           alt={image ? alt : ""}
           fill
-          className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+          className="object-contain transition-transform duration-500 group-hover:scale-[1.03]"
           sizes="(max-width: 768px) 100vw, 25vw"
           priority={priority}
         />
       </Link>
       <Link
         href={catHref}
-        className="text-[10px] font-bold uppercase tracking-[0.16em] text-gvn-red hover:underline"
+        className="inline-flex min-h-[24px] items-center text-[10px] font-bold uppercase tracking-[0.16em] text-[#c9202e] hover:underline dark:text-[#ff6b76]"
       >
         {cat}
       </Link>

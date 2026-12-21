@@ -224,7 +224,12 @@ export async function HomePage({ locale }: { locale: Locale }) {
     settingsRow,
     categories,
   ] = await Promise.all([
-    listLatestArticles({ page: 1, pageSize: LATEST_PAGE_SIZE, language: feedLang }),
+    listLatestArticles({
+      page: 1,
+      pageSize: LATEST_PAGE_SIZE,
+      language: feedLang,
+      includeTotal: false,
+    }),
     getHomepageCategorySections(feedLang, 4),
     getSiteSettingsRow(),
     getActiveCategories(),
@@ -379,7 +384,7 @@ export async function HomePage({ locale }: { locale: Locale }) {
           <LoadMoreArticles
             locale={locale}
             dict={dict}
-            initialPage={1}
+            initialPage={0}
             pageSize={LATEST_PAGE_SIZE}
             excludeIds={[...used]}
             initialHasMore={latest.hasMore}

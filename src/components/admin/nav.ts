@@ -35,7 +35,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { href: "/admin/media", label: "Media", icon: ImageIcon, permission: "media:upload" },
   { href: "/admin/users", label: "Users", icon: UserCog, permission: "user:manage" },
   { href: "/admin/newsletter", label: "Newsletter", icon: Mail, permission: "newsletter:manage" },
-  { href: "/admin/messages", label: "Contact", icon: Inbox, permission: "contact:manage" },
+  { href: "/admin/messages", label: "Contact Messages", icon: Inbox, permission: "contact:manage" },
   { href: "/admin/advertisements", label: "Ads", icon: Megaphone, permission: "ad:manage" },
   { href: "/admin/settings", label: "Settings", icon: Settings, permission: "settings:manage" },
   { href: "/admin/audit", label: "Audit log", icon: ScrollText, permission: "audit:view" },

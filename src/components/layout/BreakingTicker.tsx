@@ -78,7 +78,7 @@ export function BreakingTicker({
         </div>
         <button
           type="button"
-          className="-mr-1.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           aria-pressed={paused}
           aria-label={paused ? "Resume breaking news" : "Pause breaking news"}
           onClick={() => setPaused((value) => !value)}

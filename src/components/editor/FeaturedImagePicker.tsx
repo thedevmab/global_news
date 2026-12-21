@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import Image from "next/image";
-import { uploadMediaFile } from "@/lib/admin-media-client";
+import { uploadMediaFiles } from "@/lib/admin-media-client";
 import { mediaPublicUrl } from "@/lib/media-url";
 import { listRecentMediaAction } from "@/server/admin/actions";
 import { Button } from "@/components/ui/button";
@@ -26,7 +26,8 @@ export function FeaturedImagePicker({
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
-  const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<string | null>(null);
+  const uploading = uploadProgress !== null;
   const [pickerOpen, setPickerOpen] = useState(false);
   const [recent, setRecent] = useState<RecentItem[]>([]);
   const [pending, startTransition] = useTransition();
@@ -47,18 +48,36 @@ export function FeaturedImagePicker({
     });
   }, [pickerOpen]);
 
-  async function onFile(file: File | null) {
-    if (!file) return;
+  async function onFiles(fileList: FileList | null) {
+    const files = fileList ? Array.from(fileList) : [];
+    if (files.length === 0) return;
     setError(null);
-    setUploading(true);
+    setUploadProgress(`0/${files.length}`);
     try {
-      const media = await uploadMediaFile(file);
-      onChange({ id: media.id, url: media.url });
-      setPickerOpen(false);
+      const { uploaded, failed } = await uploadMediaFiles(files, {
+        onProgress: (done, total) => setUploadProgress(`${done}/${total}`),
+      });
+      if (uploaded.length > 0) {
+        onChange({ id: uploaded[0].id, url: uploaded[0].url });
+        if (files.length > 1) {
+          const result = await listRecentMediaAction(24);
+          if (result.ok) setRecent(result.data);
+          setPickerOpen(true);
+        } else {
+          setPickerOpen(false);
+        }
+      }
+      if (failed.length > 0) {
+        setError(
+          `Failed ${failed.length} file(s): ${failed
+            .map((f) => `${f.name} (${f.error})`)
+            .join(", ")}`,
+        );
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Upload failed");
     } finally {
-      setUploading(false);
+      setUploadProgress(null);
       if (inputRef.current) inputRef.current.value = "";
     }
   }
@@ -67,12 +86,12 @@ export function FeaturedImagePicker({
     <div className="space-y-2">
       <Label>Featured image</Label>
       {displayUrl ? (
-        <div className="gvn-media relative aspect-video border border-border bg-muted">
+        <div className="gvn-media relative aspect-video border border-border bg-muted/50">
           <Image
             src={displayUrl}
             alt="Featured"
             fill
-            className="object-cover"
+            className="object-contain"
             sizes="400px"
             unoptimized
           />
@@ -87,8 +106,9 @@ export function FeaturedImagePicker({
         ref={inputRef}
         type="file"
         accept="image/jpeg,image/png,image/webp"
+        multiple
         className="hidden"
-        onChange={(e) => void onFile(e.target.files?.[0] ?? null)}
+        onChange={(e) => void onFiles(e.target.files)}
       />
 
       <div className="flex flex-wrap gap-2">
@@ -99,7 +119,7 @@ export function FeaturedImagePicker({
           disabled={uploading}
           onClick={() => inputRef.current?.click()}
         >
-          {uploading ? "Uploading…" : "Upload image"}
+          {uploading ? `Uploading ${uploadProgress}…` : "Upload image(s)"}
         </Button>
         <Button
           type="button"
@@ -154,7 +174,7 @@ export function FeaturedImagePicker({
                         src={url}
                         alt={item.altText || item.originalName}
                         fill
-                        className="object-cover"
+                        className="bg-muted/30 object-contain"
                         sizes="96px"
                         unoptimized
                       />

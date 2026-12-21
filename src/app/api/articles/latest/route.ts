@@ -18,6 +18,7 @@ export async function GET(req: Request) {
     pageSize: Number.isFinite(pageSize) ? pageSize : 12,
     language,
     excludeIds: exclude,
+    includeTotal: false,
   });
 
   const res = NextResponse.json(result);

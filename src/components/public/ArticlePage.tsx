@@ -161,12 +161,13 @@ export async function ArticlePageView({
           </div>
 
           <figure className="mt-6">
-            <div className="gvn-media relative aspect-[16/9] bg-gvn-navy">
+            <div className="gvn-media overflow-hidden rounded-sm bg-muted/40 dark:bg-gvn-navy/60">
               <Image
                 src={image || editorial.skyline}
                 alt={image ? article.featuredMedia?.altText || article.headline : ""}
-                fill
-                className="object-cover"
+                width={article.featuredMedia?.width || 1200}
+                height={article.featuredMedia?.height || 675}
+                className="mx-auto h-auto max-h-[620px] w-full object-contain"
                 sizes="(max-width: 1024px) 100vw, 860px"
                 priority
               />

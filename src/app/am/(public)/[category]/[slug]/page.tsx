@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { ArticlePageView } from "@/components/public/ArticlePage";
 import { pickVariantKey } from "@/lib/media-url";
-import { absoluteUrl, excerpt } from "@/lib/utils";
+import { absoluteUrl, excerpt, safeDecodeURIComponent } from "@/lib/utils";
 import { getArticleForRequest, listLatestArticles } from "@/server/articles/public";
 
 export const revalidate = 300;
@@ -23,7 +23,9 @@ type Props = {
 };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { category, slug } = await params;
+  const raw = await params;
+  const category = safeDecodeURIComponent(raw.category);
+  const slug = safeDecodeURIComponent(raw.slug);
   const article = await getArticleForRequest(category, slug, "am");
   if (!article) return { title: "ጽሁፍ" };
   const url = absoluteUrl(`/am/${category}/${slug}`);
@@ -61,7 +63,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function Page({ params }: Props) {
-  const { category, slug } = await params;
+  const raw = await params;
+  const category = safeDecodeURIComponent(raw.category);
+  const slug = safeDecodeURIComponent(raw.slug);
   return (
     <ArticlePageView locale="am" categorySlug={category} slug={slug} />
   );

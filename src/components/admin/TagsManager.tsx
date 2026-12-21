@@ -154,9 +154,15 @@ export function TagsManager({ items }: { items: TagRow[] }) {
           onSubmit={create}
           className="space-y-3 rounded-md border border-border bg-background p-4"
         >
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-            Create tag
-          </h2>
+          <div>
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+              Create tag
+            </h2>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Add a topic tag for grouping articles. The slug is the web URL
+              part (auto-filled from the name, e.g. /tag/digital-governance).
+            </p>
+          </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="tag-name">Name</Label>
@@ -172,7 +178,7 @@ export function TagsManager({ items }: { items: TagRow[] }) {
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="tag-slug">Slug</Label>
+              <Label htmlFor="tag-slug">Slug (URL name)</Label>
               <Input
                 id="tag-slug"
                 value={slug}
@@ -190,47 +196,89 @@ export function TagsManager({ items }: { items: TagRow[] }) {
           onSubmit={merge}
           className="space-y-3 rounded-md border border-border bg-background p-4"
         >
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-            Merge duplicate tags
-          </h2>
+          <div>
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+              Merge duplicate tags
+            </h2>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Combine two similar tags into one. Every article using the
+              source tag is moved into the kept tag, then the source tag is
+              removed.
+            </p>
+          </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="merge-source">From tag (deleted)</Label>
+              <Label htmlFor="merge-source">Tag to remove (source)</Label>
               <select
                 id="merge-source"
                 value={mergeSource}
                 onChange={(e) => setMergeSource(e.target.value)}
                 className="flex h-10 w-full rounded-md border border-border bg-background px-3 text-sm"
               >
-                <option value="">Select source…</option>
+                <option value="">Select tag to remove…</option>
                 {items.map((t) => (
-                  <option key={t.id} value={t.id}>
+                  <option
+                    key={t.id}
+                    value={t.id}
+                    disabled={t.id === mergeTarget}
+                  >
                     {t.name} ({t.articleCount})
                   </option>
                 ))}
               </select>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="merge-target">Into tag (kept)</Label>
+              <Label htmlFor="merge-target">Tag to keep (destination)</Label>
               <select
                 id="merge-target"
                 value={mergeTarget}
                 onChange={(e) => setMergeTarget(e.target.value)}
                 className="flex h-10 w-full rounded-md border border-border bg-background px-3 text-sm"
               >
-                <option value="">Select target…</option>
+                <option value="">Select tag to keep…</option>
                 {items.map((t) => (
-                  <option key={t.id} value={t.id}>
+                  <option
+                    key={t.id}
+                    value={t.id}
+                    disabled={t.id === mergeSource}
+                  >
                     {t.name} ({t.articleCount})
                   </option>
                 ))}
               </select>
             </div>
           </div>
+          {mergeSource && mergeTarget && mergeSource !== mergeTarget ? (
+            <p className="rounded border border-border bg-muted/40 px-2.5 py-1.5 text-xs text-foreground">
+              Will move{" "}
+              <strong>
+                {items.find((t) => t.id === mergeSource)?.articleCount ?? 0}
+              </strong>{" "}
+              article(s) from{" "}
+              <strong>
+                {items.find((t) => t.id === mergeSource)?.name}
+              </strong>{" "}
+              into{" "}
+              <strong>
+                {items.find((t) => t.id === mergeTarget)?.name}
+              </strong>
+              , and remove{" "}
+              <strong>
+                {items.find((t) => t.id === mergeSource)?.name}
+              </strong>
+              .
+            </p>
+          ) : null}
           <Button
             type="submit"
             variant="outline"
-            disabled={pending || items.length < 2}
+            disabled={
+              pending ||
+              items.length < 2 ||
+              !mergeSource ||
+              !mergeTarget ||
+              mergeSource === mergeTarget
+            }
           >
             Merge tags
           </Button>
@@ -344,7 +392,9 @@ export function TagsManager({ items }: { items: TagRow[] }) {
                   colSpan={4}
                   className="py-8 text-center text-sm text-muted-foreground"
                 >
-                  No tags match.
+                  {items.length === 0
+                    ? "No tags created yet. Use Create tag above to add your first topic tag."
+                    : "No tags match your filter."}
                 </td>
               </tr>
             ) : null}

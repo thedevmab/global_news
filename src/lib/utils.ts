@@ -6,10 +6,21 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+export function safeDecodeURIComponent(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
 export function slugify(text: string): string {
-  const ascii = slugifyLib(text, { lower: true, strict: true, trim: true });
-  if (ascii) return ascii;
-  // Amharic / other non-Latin headlines: keep letters & numbers in a URL slug.
+  // Keep Ethiopic / non-Latin letters intact when headlines are non-Latin or mixed.
+  const hasNonLatinLetters = /[\u1200-\u137F\u0600-\u06FF\u4E00-\u9FFF]/.test(text);
+  if (!hasNonLatinLetters) {
+    const ascii = slugifyLib(text, { lower: true, strict: true, trim: true });
+    if (ascii) return ascii;
+  }
   const unicode = text
     .normalize("NFKC")
     .trim()

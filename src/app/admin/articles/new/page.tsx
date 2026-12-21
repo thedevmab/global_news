@@ -26,6 +26,7 @@ export default async function NewArticlePage() {
       tags={tags.map((t) => ({ id: t.id, label: t.name }))}
       canPublish={hasPermission(user.role, "article:publish")}
       canManageBreaking={hasPermission(user.role, "article:manage_breaking")}
+      canManageTags={hasPermission(user.role, "tag:manage")}
     />
   );
 }

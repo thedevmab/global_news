@@ -1,11 +1,13 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useState } from "react";
-import { ArticleCard } from "@/components/article/ArticleCard";
 import { Button } from "@/components/ui/button";
 import type { Locale } from "@/i18n";
 import type { Dictionary } from "@/i18n/en";
 import type { ArticleCardData } from "@/server/articles/public";
+
+const LoadMoreGrid = dynamic(() => import("./LoadMoreGrid"), { ssr: false });
 
 type SerializedArticle = Omit<ArticleCardData, "publishedAt"> & {
   publishedAt: string | null;
@@ -71,38 +73,7 @@ export function LoadMoreArticles({
   return (
     <div id="load-more" className="mt-6 space-y-6">
       {items.length > 0 ? (
-        variant === "grid2" ? (
-          <div className="grid grid-cols-1 gap-4 border-t border-border pt-6 sm:gap-y-6 md:grid-cols-2 md:gap-x-8">
-            {items.map((article) => (
-              <ArticleCard
-                key={article.id}
-                article={article}
-                locale={locale}
-                variant="horizontal"
-                thumb="wide"
-                showSummary
-              />
-            ))}
-          </div>
-        ) : variant === "horizontal" ? (
-          <div className="space-y-4">
-            {items.map((article) => (
-              <ArticleCard
-                key={article.id}
-                article={article}
-                locale={locale}
-                variant="horizontal"
-                thumb="wide"
-              />
-            ))}
-          </div>
-        ) : (
-          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
-            {items.map((article) => (
-              <ArticleCard key={article.id} article={article} locale={locale} />
-            ))}
-          </div>
-        )
+        <LoadMoreGrid items={items} locale={locale} variant={variant} />
       ) : null}
       {hasMore ? (
         <div className="flex justify-center pt-2">

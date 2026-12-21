@@ -6,9 +6,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronRight, Menu, Search, X, Youtube } from "lucide-react";
 import { BrandLogo } from "@/components/brand/BrandLogo";
+import { SocialLinks } from "@/components/media/SocialLinks";
 import { localePath, type Locale } from "@/i18n";
 import { getDictionary } from "@/i18n";
 import type { NavCategory } from "@/components/layout/Header";
+import type { SocialLinksMap } from "@/lib/site-settings";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { ThemeToggle } from "./ThemeToggle";
 
@@ -22,10 +24,12 @@ function isActiveRoute(pathname: string, href: string, exact = false) {
 export function MobileNav({
   locale,
   categories,
+  socialLinks,
   buttonClassName,
 }: {
   locale: Locale;
   categories: NavCategory[];
+  socialLinks?: Partial<SocialLinksMap> | null;
   buttonClassName?: string;
 }) {
   const [openForPath, setOpenForPath] = useState<string | null>(null);
@@ -182,6 +186,14 @@ export function MobileNav({
                     <Search className="h-3.5 w-3.5 text-white/60" aria-hidden />
                     <span>{dict.nav.search}</span>
                   </Link>
+                </div>
+
+                <div className="my-3 border-t border-white/10" />
+                <p className="mb-2 px-2.5 text-[10px] font-bold uppercase tracking-[0.16em] text-white/45">
+                  {dict.contact.socialTitle}
+                </p>
+                <div className="px-2.5">
+                  <SocialLinks links={socialLinks} tone="onDark" size="sm" />
                 </div>
               </nav>
 

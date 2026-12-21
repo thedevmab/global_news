@@ -41,15 +41,25 @@ export function HomeHero({
     <article aria-label="Featured" className="group flex flex-col">
       <Link
         href={href}
-        className="gvn-media relative block aspect-[16/9] w-full overflow-hidden rounded-sm bg-gvn-navy shadow-sm"
+        className="gvn-media relative block aspect-[16/9] w-full overflow-hidden rounded-sm bg-gvn-deep-navy shadow-sm"
       >
+        <Image
+          src={image || editorial.skyline}
+          alt=""
+          aria-hidden="true"
+          fill
+          quality={35}
+          className="scale-110 object-cover opacity-35 blur-xl"
+          sizes="(max-width: 1024px) 100vw, 65vw"
+        />
         <Image
           src={image || editorial.skyline}
           alt={image ? alt : ""}
           fill
           priority
           fetchPriority="high"
-          className="object-cover object-center transition-transform duration-700 group-hover:scale-[1.02]"
+          quality={80}
+          className="relative object-contain object-center transition-transform duration-700 group-hover:scale-[1.02]"
           sizes="(max-width: 1024px) 100vw, 65vw"
         />
       </Link>
@@ -57,7 +67,7 @@ export function HomeHero({
       <div className="mt-5">
         <Link
           href={catHref}
-          className="inline-block text-[11px] font-bold uppercase tracking-[0.18em] text-gvn-red hover:underline"
+          className="inline-flex min-h-[24px] items-center text-[11px] font-bold uppercase tracking-[0.18em] text-[#c9202e] hover:underline dark:text-[#ff6b76]"
         >
           {cat}
         </Link>

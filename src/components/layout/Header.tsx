@@ -76,7 +76,6 @@ export async function Header({ locale }: { locale: Locale }) {
           <Link
             href={localePath(locale, "/")}
             className="group flex flex-col items-center gap-2.5 text-center sm:flex-row sm:gap-3.5 sm:text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            aria-label={dict.siteName}
           >
             <BrandLogo
               priority
@@ -111,6 +110,7 @@ export async function Header({ locale }: { locale: Locale }) {
             <MobileNav
               locale={locale}
               categories={navCategories}
+              socialLinks={settings.socialLinks}
               buttonClassName="-ml-1.5 text-white/90 hover:bg-white/10 hover:text-white"
             />
             <Link
@@ -135,7 +135,7 @@ export async function Header({ locale }: { locale: Locale }) {
           />
 
           <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-1.5">
-            <div className="hidden xl:flex items-center pr-2 mr-0.5 border-r border-white/15">
+            <div className="hidden sm:flex items-center pr-2 mr-0.5 border-r border-white/15">
               <SocialLinks
                 links={settings.socialLinks}
                 tone="onDark"
