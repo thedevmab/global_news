@@ -1,0 +1,5 @@
+-- CreateEnum
+CREATE TYPE "AdType" AS ENUM ('STANDARD', 'PREMIUM', 'PLATINUM', 'GOLD', 'SILVER', 'BRONZE');
+
+-- AlterTable
+ALTER TABLE "Advertisement" ADD COLUMN "adType" "AdType" NOT NULL DEFAULT 'STANDARD';

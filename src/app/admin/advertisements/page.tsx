@@ -1,4 +1,4 @@
-﻿import { redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 import { AdsManager } from "@/components/admin/AdsManager";
 import { getCurrentUser } from "@/lib/auth";
 import { hasPermission } from "@/lib/rbac";
@@ -31,6 +31,7 @@ export default async function AdminAdvertisementsPage() {
             id: ad.id,
             slotId: ad.slotId,
             name: ad.name,
+            adType: ad.adType,
             imageUrl: ad.imageUrl,
             destinationUrl: ad.destinationUrl,
             isActive: ad.isActive,

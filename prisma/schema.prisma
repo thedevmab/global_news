@@ -79,6 +79,15 @@ enum AdSlotKey {
   FOOTER
 }
 
+enum AdType {
+  STANDARD
+  PREMIUM
+  PLATINUM
+  GOLD
+  SILVER
+  BRONZE
+}
+
 model User {
   id               String     @id @default(uuid()) @db.Uuid
   email            String     @unique
@@ -589,6 +598,7 @@ model Advertisement {
   id           String    @id @default(uuid()) @db.Uuid
   slotId       String    @db.Uuid
   name         String
+  adType       AdType    @default(STANDARD)
   imageUrl     String?
   destinationUrl String?
   scriptHtml   String?   @db.Text

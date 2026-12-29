@@ -1,4 +1,4 @@
-import { AdSlotKey } from "@prisma/client";
+import { AdSlotKey, AdType } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { requirePermission, type AuthUser } from "@/lib/rbac";
 import { NotFoundError } from "@/lib/errors";
@@ -51,6 +51,7 @@ const mediaOrUrl = z
 const adSchema = z.object({
   slotId: z.string().uuid(),
   name: z.string().min(1).max(120),
+  adType: z.nativeEnum(AdType).optional(),
   imageUrl: mediaOrUrl.optional().nullable().or(z.literal("")),
   destinationUrl: z
     .string()
@@ -83,6 +84,7 @@ export async function createAdvertisement(user: AuthUser, input: unknown) {
     data: {
       slotId: data.slotId,
       name: data.name,
+      adType: data.adType ?? AdType.STANDARD,
       imageUrl: data.imageUrl || null,
       destinationUrl: data.destinationUrl || null,
       scriptHtml: data.scriptHtml ?? null,

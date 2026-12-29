@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { AdSlotKey } from "@prisma/client";
 import { getActiveAd } from "@/server/articles/public";
+import { formatAdTypeLabel } from "@/lib/ad-types";
 import { isSafePublicUrl } from "@/lib/security/html";
 import { cn } from "@/lib/utils";
 
@@ -106,10 +107,12 @@ export async function AdSlot({
     )
   ) : null;
 
+  const adTypeLabel = formatAdTypeLabel(ad.adType);
+
   return (
     <aside
       className={cn(isMasthead ? "w-full md:w-auto" : "w-full", className)}
-      aria-label="Premium Advertisement"
+      aria-label={`${adTypeLabel} Advertisement`}
     >
       <div
         className={cn(
@@ -119,9 +122,9 @@ export async function AdSlot({
             : "mb-2 justify-center",
         )}
       >
-        <span className="inline-flex shrink-0 whitespace-nowrap items-center rounded bg-gvn-red px-1.5 py-0.5 font-sans text-[9px] font-bold uppercase tracking-[0.16em] text-white">
-          Premium Adv
-        </span>
+        <strong className="inline-flex shrink-0 whitespace-nowrap items-center rounded bg-gvn-red px-2 py-0.5 font-sans text-[10px] font-extrabold uppercase tracking-[0.14em] text-white">
+          {adTypeLabel} Adv
+        </strong>
         <span className="font-sans text-[11px] font-medium text-muted-foreground">
           {isMasthead ? MASTHEAD_SLOGAN : AD_SLOGAN}
         </span>

@@ -2,7 +2,8 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import type { AdSlotKey } from "@prisma/client";
+import type { AdSlotKey, AdType } from "@prisma/client";
+import { AD_TYPE_OPTIONS, formatAdTypeLabel } from "@/lib/ad-types";
 import {
   adCreateAction,
   adDeleteAction,
@@ -53,6 +54,7 @@ export type AdRow = {
   id: string;
   slotId: string;
   name: string;
+  adType: AdType;
   imageUrl: string | null;
   destinationUrl: string | null;
   isActive: boolean;
@@ -65,6 +67,7 @@ type FormState = {
   id?: string;
   slotId: string;
   name: string;
+  adType: AdType;
   imageUrl: string;
   destinationUrl: string;
   isActive: boolean;
@@ -75,6 +78,7 @@ type FormState = {
 const emptyForm = (slotId = ""): FormState => ({
   slotId,
   name: "",
+  adType: "STANDARD",
   imageUrl: "",
   destinationUrl: "",
   isActive: true,
@@ -114,6 +118,7 @@ export function AdsManager({ slots }: { slots: AdSlotRow[] }) {
       id: ad.id,
       slotId: ad.slotId,
       name: ad.name,
+      adType: ad.adType ?? "STANDARD",
       imageUrl: ad.imageUrl ?? "",
       destinationUrl: ad.destinationUrl ?? "",
       isActive: ad.isActive,
@@ -156,6 +161,7 @@ export function AdsManager({ slots }: { slots: AdSlotRow[] }) {
     const payload = {
       slotId: editing.slotId,
       name: editing.name.trim(),
+      adType: editing.adType,
       imageUrl: editing.imageUrl.trim(),
       destinationUrl: editing.destinationUrl.trim() || null,
       isActive: editing.isActive,
@@ -272,7 +278,7 @@ export function AdsManager({ slots }: { slots: AdSlotRow[] }) {
                 <p className="text-xs text-muted-foreground">Uploading…</p>
               ) : null}
             </div>
-            <div className="space-y-2 md:col-span-2">
+            <div className="space-y-2">
               <Label htmlFor="promo-dest">Click-through URL</Label>
               <Input
                 id="promo-dest"
@@ -283,6 +289,26 @@ export function AdsManager({ slots }: { slots: AdSlotRow[] }) {
                   setEditing({ ...editing, destinationUrl: e.target.value })
                 }
               />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="promo-ad-type">Ad Type</Label>
+              <select
+                id="promo-ad-type"
+                className="block h-10 w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                value={editing.adType}
+                onChange={(e) =>
+                  setEditing({
+                    ...editing,
+                    adType: e.target.value as AdType,
+                  })
+                }
+              >
+                {AD_TYPE_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
             </div>
             <div className="space-y-1">
               <Label htmlFor="promo-start">Starts at (optional)</Label>
@@ -373,6 +399,7 @@ export function AdsManager({ slots }: { slots: AdSlotRow[] }) {
                   <tr>
                     <th>Preview</th>
                     <th>Name</th>
+                    <th>Type</th>
                     <th>Link</th>
                     <th>Status</th>
                     <th>Actions</th>
@@ -395,6 +422,11 @@ export function AdsManager({ slots }: { slots: AdSlotRow[] }) {
                       </td>
                       <td data-label="Name" className="break-words font-medium">
                         {ad.name}
+                      </td>
+                      <td data-label="Type" className="whitespace-nowrap">
+                        <strong className="font-bold">
+                          {formatAdTypeLabel(ad.adType)}
+                        </strong>
                       </td>
                       <td
                         data-label="Link"
